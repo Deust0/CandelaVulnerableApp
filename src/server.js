@@ -108,6 +108,7 @@ app.get('/api/lab/appsecsweep/expected', (req, res) => res.sendFile(path.join(RO
 // ------------------------------------------------------------------ Módulos vulnerables
 require('./modules/api')(app);
 require('./modules/hybrid')(app);
+require('./modules/gatekeeper')(app);
 require('./modules/tokens')(app);
 require('./modules/injection')(app);
 require('./modules/oauth')(app);

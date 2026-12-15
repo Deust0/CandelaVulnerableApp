@@ -846,6 +846,70 @@
         ]
       }
     },
+    "/api/gk/v3/handshake": {
+      "get": {
+        "summary": "Gatekeeper v3: llave pública y esquema JWE_DIR (x-key RSA-OAEP-256, x-iv 12 bytes, JWE dir/A256GCM)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/gk/v3/accounts/detail": {
+      "post": {
+        "summary": "Gatekeeper v3: detalle de cuenta. Headers x-key, x-iv; body {\"data\":\"<JWE dir>\"}; texto plano {\"accountId\":1003}",
+        "parameters": [
+          {
+            "name": "x-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-iv",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "string",
+                    "description": "JWE compacto alg=dir enc=A256GCM, IV = x-iv"
+                  }
+                }
+              },
+              "example": {
+                "data": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..<iv>.<ct>.<tag>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{\"data\":\"<JWE>\"} con la misma llave e IV"
+          },
+          "400": {
+            "description": "GK-4xx"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/secure/tickets": {
       "post": {
         "summary": "Ticket pre-aprobado",

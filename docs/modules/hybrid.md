@@ -159,6 +159,63 @@ En Burp: *Decoder* (Base64 → Hex), edita el byte 0x0A y vuelve a codificar.
 
 ---
 
+### Gatekeeper v3: esquema JWE_DIR (el del gatekeeper real)
+
+Muchos bancos ponen un **gatekeeper** delante de los microservicios. El v3 de Candela usa el mismo esquema que soporta la extensión **AppSecSweep** (perfil `"contenido": "JWE_DIR"`):
+
+| Elemento | Formato |
+|---|---|
+| `x-key` (cabecera) | Base64URL( RSA-OAEP-256 (SHA-256 / MGF1-SHA256) de la llave AES **binaria** de 32 bytes ) |
+| `x-iv` (cabecera) | Base64URL( IV de **12 bytes** ) |
+| Body | `{"data":"<JWE>"}` con header `{"alg":"dir","enc":"A256GCM"}`, llave cifrada **vacía** y el **mismo IV** de `x-iv` |
+| Respuesta | `{"data":"<JWE>"}` con la **misma llave e IV** del request (`SAME_KEY`) |
+
+Llave pública: `GET /api/gk/v3/handshake`. Endpoint: `POST /api/gk/v3/accounts/detail` con body lógico `{"accountId": 1003}`.
+
+### <a id="gk-plaintext-fallback"></a>Reto 5 · Gatekeeper v3: "modo contingencia" ★★
+
+**Objetivo:** que el gatekeeper procese tu petición **sin cifrar**.
+
+<details><summary>🧭 Solución paso a paso</summary>
+
+1. Primero hazlo bien (para tener línea base): `node tools/hybrid/candela-hybrid.js gk3 http://localhost:3000 <tu-token> '{"accountId":1003}'`. Verás `x-key`, `x-iv`, el JWE y la respuesta descifrada.
+2. Ahora en Repeater quita **todo** lo criptográfico: borra `x-key`, `x-iv` y manda el JSON lógico tal cual (o `{"data":"{\"accountId\":1003}"}`, que es lo que envía AppSecSweep):
+   ```http
+   POST /api/gk/v3/accounts/detail
+   Authorization: Bearer <token>
+   Content-Type: application/json
+
+   {"accountId":1003}
+   ```
+3. Respuesta 200 en claro con `x-gk-mode: contingencia` y la flag. El gatekeeper tiene un *fallback* para "cuando el cifrado falla" que nadie apagó.
+
+**Con AppSecSweep:** módulo `JWE_GATEKEEPER` → prueba *"Texto plano sin cifrar (sin x-key/x-iv)"* → debe salir **✖ Falla**.
+
+</details>
+
+**Remediación:** el gatekeeper debe rechazar (400/415) todo mensaje sin `x-key`/`x-iv`/`data` en las rutas protegidas; no hay "modo contingencia" en producción.
+
+### <a id="gk-bola-cifrado"></a>Reto 6 · Gatekeeper v3: BOLA detrás del cifrado ★★★
+
+**Objetivo:** leer la cuenta **1002** (Valentina) por el canal **cifrado**.
+
+<details><summary>🧭 Solución paso a paso</summary>
+
+1. Observa el reto 5: en claro, pedir `{"accountId":1002}` devuelve `MS-403`. Parece que hay control de acceso...
+2. Pero cuando el mensaje **llega cifrado**, el microservicio asume que "ya pasó por el gatekeeper" y no valida al dueño. Los escáneres que no cifran **nunca** ven esto: reciben `GK-4xx` y concluyen que no hay nada.
+3. Cifra tú:
+   ```bash
+   node tools/hybrid/candela-hybrid.js gk3 http://localhost:3000 <tu-token> '{"accountId":1002}'
+   ```
+   La respuesta descifrada trae `holder: "Valentina Rojas"`, el saldo y la flag.
+4. **Con AppSecSweep:** carga `appsecsweep/burp/perfil-candela.json` (ambiente *Candela gatekeeper v3*), marca `§1003§` en el JSON lógico y ejecuta `AUTHZ` + `PATH_ID`; o usa la pestaña **AppSec Sweep 🔓** en Repeater: edita `accountId` en el texto plano y la extensión vuelve a cifrar.
+
+</details>
+
+**Remediación:** la autorización es del microservicio, siempre, con la identidad del token; el cifrado de transporte no es un control de acceso. Además: anti-replay (nonce/timestamp firmado) y **nunca** reutilizar el IV de GCM para la respuesta (con la misma llave, reutilizar el nonce rompe la confidencialidad y la integridad de GCM).
+
+---
+
 ### Checklist rápido de cifrado híbrido en una auditoría real
 
 - [ ] ¿De dónde sale la llave pública del servidor? (¿respuesta modificable? ¿pinning?)

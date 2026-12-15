@@ -8,7 +8,14 @@
     "parameter": "x-client-pubkey",
     "owasp": "API2:2023 / A02:2021 Crypto",
     "cwe": "CWE-322",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "JWE_GATEKEEPER"
+      ],
+      "como": "Con respuesta RESPONSE_HEADERS y tu llave privada de cliente, la pestaña 🔓 descifra la respuesta y muestra _internal.hiddenFlag: evidencia de que la llave de respuesta la elige el cliente."
+    }
   },
   {
     "id": "hyb-key-substitution",
@@ -19,7 +26,15 @@
     "parameter": "x-key,x-iv,data",
     "owasp": "A04:2021 Insecure Design",
     "cwe": "CWE-602",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "BOUNDARY",
+        "JSON_TYPES"
+      ],
+      "como": "Marca §amount§ en el texto plano: AppSecSweep cifra los valores límite (999999) y el servidor los acepta. La sustitución de llave en el handshake es manual (mitmproxy)."
+    }
   },
   {
     "id": "hyb-cbc-iv-flip",
@@ -30,7 +45,12 @@
     "parameter": "ticket",
     "owasp": "A02:2021 Crypto Failures",
     "cwe": "CWE-353",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "El ticket no viaja en x-key/x-iv; el concepto equivale a la prueba \"Texto cifrado alterado (1 byte)\" del gatekeeper con CBC."
+    }
   },
   {
     "id": "hyb-jwe-query-confused",
@@ -41,7 +61,52 @@
     "parameter": "jwe",
     "owasp": "API1:2023 BOLA",
     "cwe": "CWE-639",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "JWE_GATEKEEPER",
+        "AUTHZ"
+      ],
+      "como": "Perfil JWE con cabeceraExtra.jwk: la extensión cifra y descifra. Marca §sub§ y prueba IDs (AUTHZ/PATH_ID): la identidad sale del payload."
+    }
+  },
+  {
+    "id": "gk-plaintext-fallback",
+    "module": "hybrid",
+    "title": "Gatekeeper v3: el \"modo contingencia\" acepta texto plano",
+    "method": "POST",
+    "endpoint": "/api/gk/v3/accounts/detail",
+    "parameter": "x-key,x-iv,data (ausentes)",
+    "owasp": "A02:2021 Crypto / API8:2023",
+    "cwe": "CWE-319",
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "JWE_GATEKEEPER"
+      ],
+      "como": "Prueba \"Texto plano sin cifrar (sin x-key/x-iv)\" → ✖ Falla (HTTP 200, cabecera x-gk-mode: contingencia)."
+    }
+  },
+  {
+    "id": "gk-bola-cifrado",
+    "module": "hybrid",
+    "title": "Gatekeeper v3: BOLA detrás del cifrado",
+    "method": "POST",
+    "endpoint": "/api/gk/v3/accounts/detail",
+    "parameter": "accountId (cifrado)",
+    "owasp": "API1:2023 BOLA",
+    "cwe": "CWE-639",
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "AUTHZ",
+        "PATH_ID"
+      ],
+      "como": "Ambiente JWE_DIR + sesión B (valentina): la extensión reenvía el request CIFRADO con el token de B, o cambia §accountId§ → ✖ Falla."
+    }
   },
   {
     "id": "api1-bola",
@@ -52,7 +117,15 @@
     "parameter": "id",
     "owasp": "API1:2023 BOLA",
     "cwe": "CWE-639",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "PATH_ID",
+        "AUTHZ"
+      ],
+      "como": "IDs de ruta CA-1003→CA-1002/CA-1001 y sesión B."
+    }
   },
   {
     "id": "api2-broken-auth",
@@ -63,7 +136,12 @@
     "parameter": "token",
     "owasp": "API2:2023 Broken Auth",
     "cwe": "CWE-640",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Requiere leer el algoritmo del token en /api/docs/v0 y forjarlo."
+    }
   },
   {
     "id": "api3-bopla",
@@ -74,7 +152,12 @@
     "parameter": "response",
     "owasp": "API3:2023 BOPLA",
     "cwe": "CWE-213",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Exposición excesiva: revisar la respuesta (la pestaña Análisis la deja a la vista, pero no hay indicador automático)."
+    }
   },
   {
     "id": "api4-resource",
@@ -85,7 +168,14 @@
     "parameter": "limit",
     "owasp": "API4:2023 Resource Consumption",
     "cwe": "CWE-770",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "BOUNDARY"
+      ],
+      "como": "Valores límite sobre ?limit= (2147483647, 99999999) → 200 con miles de filas."
+    }
   },
   {
     "id": "api5-bfla",
@@ -96,7 +186,14 @@
     "parameter": "path",
     "owasp": "API5:2023 BFLA",
     "cwe": "CWE-285",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "AUTHZ"
+      ],
+      "como": "Con sesión B sin rol, /api/v1/admin/users responde 403; el bypass por mayúsculas (/ADMIN/) es manual."
+    }
   },
   {
     "id": "api6-business-flow",
@@ -107,7 +204,14 @@
     "parameter": "referralCode",
     "owasp": "API6:2023 Business Flows",
     "cwe": "CWE-799",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [
+        "FLOW"
+      ],
+      "como": "Abuso de referidos: requiere flujo de N registros."
+    }
   },
   {
     "id": "api7-ssrf",
@@ -118,7 +222,14 @@
     "parameter": "url",
     "owasp": "API7:2023 SSRF",
     "cwe": "CWE-918",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "INJECTION"
+      ],
+      "como": "SSRF local: 127.0.0.1 está en lista negra; [::1] y la forma corta 127.1 se prueban con payloadsExtra."
+    }
   },
   {
     "id": "api8-misconfig",
@@ -129,7 +240,15 @@
     "parameter": "body (malformed)",
     "owasp": "API8:2023 Misconfiguration",
     "cwe": "CWE-209",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "JSON_STRUCTURE",
+        "JSON_TYPES"
+      ],
+      "como": "JSON malformado → error verboso con stack y X-Candela-Debug → ⚠ Revisar / ✖ Falla."
+    }
   },
   {
     "id": "api9-inventory",
@@ -140,7 +259,14 @@
     "parameter": "id",
     "owasp": "API9:2023 Inventory",
     "cwe": "CWE-1059",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "DISCOVERY"
+      ],
+      "como": "Descubrimiento de openapi.json; agrega \"api/v0/accounts/1001\" y \"api/docs/v0/openapi.json\" a descubrimiento.listas."
+    }
   },
   {
     "id": "api10-unsafe-consumption",
@@ -151,7 +277,12 @@
     "parameter": "bankCode",
     "owasp": "API10:2023 Unsafe Consumption",
     "cwe": "CWE-20",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Requiere controlar la respuesta del tercero (directorio de bancos)."
+    }
   },
   {
     "id": "jwt-none",
@@ -162,7 +293,12 @@
     "parameter": "Authorization",
     "owasp": "API2:2023 Broken Auth",
     "cwe": "CWE-347",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "AppSecSweep no altera JWT de sesión; usar tools/jwt/candela-jwt.js o JWT Editor."
+    }
   },
   {
     "id": "jwt-key-confusion",
@@ -173,7 +309,12 @@
     "parameter": "Authorization",
     "owasp": "API2:2023 Broken Auth",
     "cwe": "CWE-347",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Idem: HS256 firmado con la llave pública."
+    }
   },
   {
     "id": "jwt-kid-traversal",
@@ -184,7 +325,12 @@
     "parameter": "Authorization (kid)",
     "owasp": "API2:2023 Broken Auth",
     "cwe": "CWE-22",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Idem: kid → /dev/null."
+    }
   },
   {
     "id": "jwt-jku",
@@ -195,7 +341,12 @@
     "parameter": "Authorization (jku)",
     "owasp": "API2:2023 Broken Auth",
     "cwe": "CWE-347",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Idem: jku del mismo origen."
+    }
   },
   {
     "id": "jwt-weak-secret",
@@ -206,7 +357,12 @@
     "parameter": "Authorization",
     "owasp": "API2:2023 Broken Auth",
     "cwe": "CWE-521",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Cracking offline (hashcat -m 16500)."
+    }
   },
   {
     "id": "jwe-nested-unsigned",
@@ -217,7 +373,12 @@
     "parameter": "approvalToken",
     "owasp": "A02:2021 Crypto Failures",
     "cwe": "CWE-347",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "JWS interno sin verificar dentro de un JWE."
+    }
   },
   {
     "id": "ssti-detect",
@@ -228,7 +389,14 @@
     "parameter": "template",
     "owasp": "A03:2021 Injection",
     "cwe": "CWE-1336",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "INJECTION"
+      ],
+      "como": "SSTI de 12 motores: {{1337*13}} → 17381 en la vista previa."
+    }
   },
   {
     "id": "ssti-rce",
@@ -239,7 +407,12 @@
     "parameter": "template",
     "owasp": "A03:2021 Injection",
     "cwe": "CWE-94",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Las pruebas son no disruptivas: no ejecutan comandos."
+    }
   },
   {
     "id": "xxe-file",
@@ -250,7 +423,14 @@
     "parameter": "body (XML)",
     "owasp": "A05:2021 Misconfiguration",
     "cwe": "CWE-611",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "INJECTION"
+      ],
+      "como": "\"XXE (entidad interna)\" confirma que el parser expande entidades (asw17381); leer archivos es manual."
+    }
   },
   {
     "id": "xxe-ssrf",
@@ -261,7 +441,12 @@
     "parameter": "body (XML)",
     "owasp": "A10:2021 SSRF",
     "cwe": "CWE-611",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Entidad externa hacia un host interno."
+    }
   },
   {
     "id": "oauth-response-tamper",
@@ -272,7 +457,14 @@
     "parameter": "approved",
     "owasp": "A07:2021 Auth Failures",
     "cwe": "CWE-603",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [
+        "FLOW"
+      ],
+      "como": "Cambiar \"approved\" en la respuesta de /sas/mfa/status (Match & Replace)."
+    }
   },
   {
     "id": "oauth-code-injection",
@@ -283,7 +475,14 @@
     "parameter": "code",
     "owasp": "A07:2021 Auth Failures",
     "cwe": "CWE-294",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [
+        "FLOW"
+      ],
+      "como": "Reemplazar code en /sas/ProcessAuth con un code de otra identidad."
+    }
   },
   {
     "id": "js-internal-key",
@@ -294,7 +493,14 @@
     "parameter": "x-internal-key",
     "owasp": "A05:2021 Misconfiguration",
     "cwe": "CWE-540",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "DISCOVERY"
+      ],
+      "como": "Descubrimiento del source map; extraer la llave del bundle es manual."
+    }
   },
   {
     "id": "js-partner-jwt",
@@ -305,7 +511,12 @@
     "parameter": "Authorization",
     "owasp": "A02:2021 Crypto Failures",
     "cwe": "CWE-798",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Secreto HS256 en el bundle → forjar JWT de partner."
+    }
   },
   {
     "id": "rl-otp-xff",
@@ -316,7 +527,14 @@
     "parameter": "otp, X-Forwarded-For",
     "owasp": "API4:2023 / A07:2021",
     "cwe": "CWE-307",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "RATE_LIMIT"
+      ],
+      "como": "Requiere rateLimit.permitirNoIdempotentes=true y probarEvasion=true (X-Forwarded-For)."
+    }
   },
   {
     "id": "rl-race-coupon",
@@ -327,7 +545,12 @@
     "parameter": "code",
     "owasp": "API6:2023 Business Flows",
     "cwe": "CWE-362",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Race condition: Turbo Intruder single-packet / tools/race/race.js."
+    }
   },
   {
     "id": "gql-introspection",
@@ -338,7 +561,14 @@
     "parameter": "query",
     "owasp": "API8:2023 Misconfiguration",
     "cwe": "CWE-200",
-    "severity": "low"
+    "severity": "low",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "DISCOVERY"
+      ],
+      "como": "Encuentra /graphql; el bypass de introspección (__schema con salto de línea) es manual."
+    }
   },
   {
     "id": "gql-bola",
@@ -349,7 +579,15 @@
     "parameter": "account(number)",
     "owasp": "API1:2023 BOLA",
     "cwe": "CWE-639",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "PATH_ID",
+        "AUTHZ"
+      ],
+      "como": "Marca §CA-1003§ dentro de la variable/consulta GraphQL."
+    }
   },
   {
     "id": "gql-alias-bruteforce",
@@ -360,7 +598,12 @@
     "parameter": "verifyCardPin aliases",
     "owasp": "API4:2023 Resource Consumption",
     "cwe": "CWE-307",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Alias batching contra el rate limit."
+    }
   },
   {
     "id": "gql-bfla",
@@ -371,7 +614,14 @@
     "parameter": "setUserRole",
     "owasp": "API5:2023 BFLA",
     "cwe": "CWE-285",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "AUTHZ"
+      ],
+      "como": "Mutación setUserRole repetida con sesión B."
+    }
   },
   {
     "id": "gql-depth",
@@ -382,7 +632,12 @@
     "parameter": "query depth",
     "owasp": "API4:2023 Resource Consumption",
     "cwe": "CWE-400",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Consulta de profundidad ≥ 8 (no disruptivo: se omite)."
+    }
   },
   {
     "id": "re-signed-payload",
@@ -393,7 +648,12 @@
     "parameter": "p, x-candela-signature",
     "owasp": "A04:2021 Insecure Design",
     "cwe": "CWE-602",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Ingeniería inversa del firmado XOR+HMAC del navegador."
+    }
   },
   {
     "id": "json-dup-keys",
@@ -404,7 +664,14 @@
     "parameter": "amount (duplicada)",
     "owasp": "A04:2021 Insecure Design",
     "cwe": "CWE-436",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "PARAM_POLLUTION"
+      ],
+      "como": "\"Clave JSON duplicada\" → el validador y el procesador leen valores distintos."
+    }
   },
   {
     "id": "json-number-parse",
@@ -415,7 +682,15 @@
     "parameter": "amount",
     "owasp": "A04:2021 Insecure Design",
     "cwe": "CWE-436",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "JSON_TYPES",
+        "BOUNDARY"
+      ],
+      "como": "Números como string/notación científica (1e5) → ⚠ Revisar."
+    }
   },
   {
     "id": "ma-register-admin",
@@ -426,7 +701,14 @@
     "parameter": "role",
     "owasp": "API3:2023 BOPLA",
     "cwe": "CWE-915",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "MASS_ASSIGNMENT"
+      ],
+      "como": "camposExtra incluye role → la respuesta devuelve role: admin."
+    }
   },
   {
     "id": "ma-profile-tier",
@@ -437,7 +719,14 @@
     "parameter": "accountTier, dailyTransferLimit",
     "owasp": "API3:2023 BOPLA",
     "cwe": "CWE-915",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "MASS_ASSIGNMENT"
+      ],
+      "como": "camposExtra incluye accountTier y dailyTransferLimit."
+    }
   },
   {
     "id": "ma-proto-pollution",
@@ -448,7 +737,14 @@
     "parameter": "__proto__",
     "owasp": "A08:2021 Integrity",
     "cwe": "CWE-1321",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "auto",
+      "modulos": [
+        "INJECTION"
+      ],
+      "como": "\"Prototype pollution: __proto__\" sobre /api/v1/users/me/preferences."
+    }
   },
   {
     "id": "deser-rce",
@@ -459,7 +755,14 @@
     "parameter": "Cookie candela_prefs",
     "owasp": "A08:2021 Integrity",
     "cwe": "CWE-502",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [
+        "COOKIES"
+      ],
+      "como": "La cookie candela_prefs (base64 de JSON) se ve en COOKIES; el gadget IIFE de node-serialize es manual."
+    }
   },
   {
     "id": "llm-prompt-leak",
@@ -470,7 +773,12 @@
     "parameter": "message",
     "owasp": "LLM07:2025 System Prompt Leakage",
     "cwe": "CWE-200",
-    "severity": "medium"
+    "severity": "medium",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Prompt injection: fuera del alcance de la extensión."
+    }
   },
   {
     "id": "llm-indirect-injection",
@@ -481,7 +789,12 @@
     "parameter": "memo (indirecto)",
     "owasp": "LLM01:2025 + LLM06:2025",
     "cwe": "CWE-77",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Inyección indirecta por memo."
+    }
   },
   {
     "id": "llm-output-xss",
@@ -492,7 +805,15 @@
     "parameter": "message",
     "owasp": "LLM05:2025 Output Handling",
     "cwe": "CWE-79",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "CHARS",
+        "INJECTION"
+      ],
+      "como": "Caracteres especiales reflejados sin codificar en la respuesta del bot."
+    }
   },
   {
     "id": "llm-confused-deputy",
@@ -503,7 +824,12 @@
     "parameter": "message",
     "owasp": "LLM02:2025 Info Disclosure",
     "cwe": "CWE-441",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [],
+      "como": "Agente que actúa con la identidad declarada."
+    }
   },
   {
     "id": "live-client-trust",
@@ -514,7 +840,15 @@
     "parameter": "liveness.passed/score",
     "owasp": "A04:2021 Insecure Design",
     "cwe": "CWE-602",
-    "severity": "high"
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "MASS_ASSIGNMENT",
+        "JSON_TYPES"
+      ],
+      "como": "liveness.passed/score viajan desde el cliente: marca §0.42§ o agrega \"passed\" a camposExtra."
+    }
   },
   {
     "id": "live-identity-swap",
@@ -525,6 +859,14 @@
     "parameter": "userId, frames",
     "owasp": "API1:2023 BOLA",
     "cwe": "CWE-290",
-    "severity": "critical"
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "AUTHZ",
+        "PATH_ID"
+      ],
+      "como": "userId en el body de /api/kyc/verify."
+    }
   }
 ]

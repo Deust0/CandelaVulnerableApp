@@ -1,42 +1,103 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AppSecSweep - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<title>AppSecSweep - Candela App</title><link rel="stylesheet" href="/css/app.css">
+<style>.k{display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;font-weight:600}.k-auto{background:#dcfce7;color:#166534}.k-parcial{background:#fef9c3;color:#854d0e}.k-manual{background:#e5e7eb;color:#374151}.mods code{font-size:11px;margin-right:3px}.hit{color:#166534;font-weight:600}.half{color:#a16207}</style></head>
 <body><main>
-<h1>🧪 AppSecSweep</h1>
-<p class="muted">Banco de pruebas para barridos automatizados. Guía completa: <a href="/docs.html?d=appsecsweep">AppSecSweep</a> · OpenAPI: <a href="/api/docs/v1/openapi.json">v1</a> · Verdad de terreno: <a href="/api/lab/appsecsweep/expected">expected-findings.json</a></p>
+<h1>🧪 AppSecSweep × Candela App</h1>
+<p class="muted">Usa Candela como banco de pruebas de la extensión de Burp <b>AppSecSweep</b> (v0.5.x): perfil listo con los 4 esquemas de cifrado del laboratorio, el mapeo de cada hallazgo a los módulos de la extensión y un comparador que lee su exportación JSON. Guía completa: <a href="/docs.html?d=appsecsweep">AppSecSweep</a> · Verdad de terreno: <a href="/api/lab/appsecsweep/expected">expected-findings.json</a> · OpenAPI: <a href="/api/docs/v1/openapi.json">v1</a></p>
 <div class="grid">
-  <div class="card"><h3>1. Runner de referencia</h3><pre>npm run sweep
-# o contra la nube:
-LAB_KEY=... INTERNAL_PORT=8080 npm run sweep -- https://tu-proyecto.web.app</pre>
-  <p class="small muted">Explota y confirma los 48 hallazgos y genera JSON + SARIF en <code>appsecsweep/reports/</code>.</p></div>
-  <div class="card"><h3>2. Compara tu escáner</h3><p class="small muted">Pega la salida de tu herramienta (JSON, JSONL, SARIF o texto). Se cruza por endpoint y CWE.</p>
-    <textarea id="in" style="min-height:160px" placeholder='[{"url":"http://localhost:3000/api/v1/accounts/CA-1002","cwe":"CWE-639"}, ...]'></textarea><button id="cmp">Comparar</button></div>
+  <div class="card"><h3>1. Genera el perfil y las llaves</h3><pre>npm run perfil-burp
+# lab en la nube:
+LAB_KEY=... node tools/appsecsweep/perfil-burp.js https://tu-proyecto.web.app</pre>
+  <p class="small muted">Crea <code>appsecsweep/burp/perfil-candela.json</code>, las llaves PEM (servidor y "dispositivo") y una sesión B. En Burp: <b>AppSec Sweep → Configuración → Perfil</b>.</p></div>
+  <div class="card"><h3>2. Ambientes del perfil</h3>
+    <table class="small"><tr><th>Ruta</th><th>Esquema</th></tr>
+    <tr><td><code>/api/gk/</code></td><td>Gatekeeper v3: <b>JWE_DIR</b> (x-key RSA-OAEP-256, x-iv de 12 bytes, JWE dir/A256GCM), respuesta SAME_KEY</td></tr>
+    <tr><td><code>/api/secure/profile</code></td><td>Híbrido v1: AES-256-CBC, x-key/x-iv y data en <b>query</b>, respuesta RESPONSE_HEADERS</td></tr>
+    <tr><td><code>/api/secure/transfer</code></td><td>Híbrido v1: x-key/x-iv en cabeceras, <code>{"data"}</code> en body</td></tr>
+    <tr><td><code>/api/secure/jwe/</code></td><td>JWE RSA-OAEP-256/A256GCM en el campo <code>jwe</code>, <code>jwk</code> del cliente en el header</td></tr>
+    <tr><td>resto</td><td>Sin cifrado</td></tr></table></div>
 </div>
-<div class="card" style="margin-top:18px"><h3>Cobertura <span id="cov" class="badge"></span></h3><table id="tbl"></table></div>
+<div class="card" style="margin-top:18px"><h3>3. Compara la corrida de AppSecSweep</h3>
+  <p class="small muted">En AppSecSweep: pestaña <b>Resultados → Exportar JSON</b> (con o sin secretos enmascarados) y pega el archivo aquí. Se cruza cada prueba <b>✖ Falla</b> / <b>⚠ Revisar</b> con el endpoint y el tipo de prueba esperado para cada hallazgo. También acepta SARIF, JSON de otras herramientas o texto (cruce por endpoint y CWE).</p>
+  <textarea id="in" style="min-height:140px" placeholder='{"tarjeta":"CANDELA-LAB ...","pruebas":[{"endpoint":"POST localhost/api/gk/v3/accounts/detail","tipoPrueba":"JWE_GATEKEEPER","resultado":"FALLA", ...}]}'></textarea>
+  <p><input type="file" id="file" accept=".json,.sarif,.txt,.jsonl"> <button id="cmp">Comparar</button></p>
+</div>
+<div class="card" style="margin-top:18px"><h3>Cobertura <span id="cov" class="badge"></span></h3><div id="extra" class="small muted"></div><table id="tbl"></table></div>
 </main>
 <script src="/js/app.bundle.min.js"></script>
 <script>
 const { api, esc, $ } = window.Candela;
 let expected = [], status = {};
 const norm = (p) => p.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{[^}]+\}/g, '[^/?#"\\s]+');
-function render(found = {}) {
-  const n = expected.filter((e) => found[e.id]).length;
-  $('#cov').textContent = Object.keys(found).length ? `${n}/${expected.length} detectados por tu herramienta (${Math.round(100 * n / expected.length)}%)` : `${expected.length} hallazgos esperados`;
-  $('#tbl').innerHTML = '<tr><th>Hallazgo</th><th>OWASP / CWE</th><th>Endpoint</th><th>Sev.</th><th>Tu escáner</th><th>Explotado (lab)</th></tr>' + expected.map((e) => `<tr><td><b>${esc(e.title)}</b><br><span class="muted small">${e.id}</span></td><td class="small">${esc(e.owasp)}<br>${e.cwe}</td><td class="small"><code>${e.method} ${esc(e.endpoint)}</code><br><span class="muted">${esc(e.parameter)}</span></td><td>${e.severity}</td><td>${found[e.id] ? '✅ ' + esc(found[e.id]) : '—'}</td><td>${status[e.id] ? '🚩' : ''}</td></tr>`).join('');
+const pathRe = (e) => new RegExp('^' + norm(e.endpoint.replace(/\/$/, '')) + '/?$', 'i');
+
+function render(found = {}, mode = '') {
+  const n = expected.filter((e) => found[e.id] && found[e.id].full).length;
+  const half = expected.filter((e) => found[e.id] && !found[e.id].full).length;
+  const reach = expected.filter((e) => e.appsecsweep && e.appsecsweep.deteccion !== 'manual');
+  const reachHit = reach.filter((e) => found[e.id] && found[e.id].full).length;
+  $('#cov').textContent = mode
+    ? `${n}/${expected.length} detectados (${Math.round(100 * n / expected.length)}%)` + (half ? ` · ${half} con indicio en otro tipo de prueba` : '') + (mode === 'asw' ? ` · ${reachHit}/${reach.length} de los alcanzables por AppSecSweep` : '')
+    : `${expected.length} hallazgos esperados · ${reach.length} alcanzables por AppSecSweep (auto + parcial)`;
+  $('#tbl').innerHTML = '<tr><th>Hallazgo</th><th>Endpoint</th><th>AppSecSweep esperado</th><th>Tu corrida</th><th>🚩</th></tr>' + expected.map((e) => {
+    const a = e.appsecsweep || { deteccion: 'manual', modulos: [], como: '' };
+    const f = found[e.id];
+    return `<tr><td><b>${esc(e.title)}</b><br><span class="muted small">${e.id} · ${esc(e.owasp)} · ${e.cwe} · ${e.severity}</span></td>
+      <td class="small"><code>${e.method} ${esc(e.endpoint)}</code><br><span class="muted">${esc(e.parameter)}</span></td>
+      <td class="small"><span class="k k-${a.deteccion}">${a.deteccion}</span> <span class="mods">${a.modulos.map((m) => `<code>${m}</code>`).join('')}</span><br><span class="muted">${esc(a.como)}</span></td>
+      <td class="small">${f ? `<span class="${f.full ? 'hit' : 'half'}">${f.full ? '✅' : '⚠'} ${esc(f.why)}</span>` : '—'}</td><td>${status[e.id] ? '🚩' : ''}</td></tr>`;
+  }).join('');
 }
+
+function compareAsw(doc) {
+  const found = {};
+  const bad = (doc.pruebas || []).filter((p) => p.resultado === 'FALLA' || p.resultado === 'REVISAR');
+  const parsed = bad.map((p) => {
+    const m = /^(\S+)\s+([^/]*)(\/.*)?$/.exec(String(p.endpoint || ''));
+    return { ...p, method: m ? m[1].toUpperCase() : '', path: m && m[3] ? m[3].split('?')[0] : '/' };
+  });
+  const used = new Set();
+  for (const e of expected) {
+    const re = pathRe(e);
+    const mods = (e.appsecsweep && e.appsecsweep.modulos) || [];
+    const hits = parsed.filter((p) => p.method === e.method && re.test(p.path));
+    hits.forEach((h) => used.add(h));
+    const full = hits.filter((h) => mods.includes(h.tipoPrueba));
+    const pick = (l) => { const f = l.find((h) => h.resultado === 'FALLA') || l[0]; return `${f.tipoPrueba} · ${f.resultado}${f.payload ? ' · ' + String(f.payload).slice(0, 60) : ''}`; };
+    if (full.length) found[e.id] = { full: true, why: pick(full) + (full.length > 1 ? ` (+${full.length - 1})` : '') };
+    else if (hits.length) found[e.id] = { full: false, why: pick(hits) };
+  }
+  const extra = parsed.filter((p) => !used.has(p));
+  const byType = {};
+  extra.forEach((p) => (byType[p.tipoPrueba] = (byType[p.tipoPrueba] || 0) + 1));
+  $('#extra').innerHTML = `Corrida: <b>${esc(doc.tarjeta || '')}</b> · ${(doc.pruebas || []).length} pruebas, ${bad.length} Falla/Revisar.` +
+    (extra.length ? ` Fuera de la verdad de terreno (observaciones: cabeceras, CORS, errores verbosos, replay…): ${Object.entries(byType).map(([k, v]) => `<code>${esc(k)}</code> ×${v}`).join(' ')}` : '');
+  render(found, 'asw');
+}
+
+function compareText(txt) {
+  const found = {};
+  for (const e of expected) {
+    const re = new RegExp(norm(e.endpoint.replace(/\/$/, '')) + '(?![A-Za-z0-9_-])', 'i');
+    const cweHit = new RegExp('\\b' + e.cwe.replace('-', '[-_ ]?') + '\\b', 'i').test(txt);
+    if (re.test(txt)) found[e.id] = { full: cweHit, why: cweHit ? 'endpoint + CWE' : 'endpoint (sin CWE)' };
+  }
+  $('#extra').textContent = 'Cruce genérico por endpoint y CWE.';
+  render(found, 'text');
+}
+
 (async () => {
   expected = await api('/api/lab/appsecsweep/expected');
   (await api('/api/lab/challenges')).forEach((c) => (status[c.id] = c.solved));
   render();
 })();
+$('#file').onchange = async (ev) => { const f = ev.target.files[0]; if (f) { $('#in').value = await f.text(); $('#cmp').click(); } };
 $('#cmp').onclick = () => {
-  const txt = $('#in').value;
-  const found = {};
-  for (const e of expected) {
-    const re = new RegExp(norm(e.endpoint.replace(/\/$/, '')) + '(?![A-Za-z0-9_-])', 'i');
-    const cweHit = new RegExp('\\b' + e.cwe.replace('-', '[-_ ]?') + '\\b', 'i').test(txt);
-    if (re.test(txt)) found[e.id] = cweHit ? 'endpoint + CWE' : 'endpoint';
-  }
-  render(found);
+  const txt = $('#in').value.trim();
+  let doc = null;
+  try { doc = JSON.parse(txt); } catch { /* texto */ }
+  if (doc && Array.isArray(doc.pruebas)) compareAsw(doc);
+  else compareText(txt);
 };
 </script></body></html>

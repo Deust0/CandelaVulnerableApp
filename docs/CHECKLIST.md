@@ -35,6 +35,18 @@ Checklist para auditorías reales y para la evaluación, organizado por tema. Ca
   payload = {"sub":2}
   ```
 
+**Gatekeeper JWE dir (x-key + JWE `{"alg":"dir","enc":"A256GCM"}` con IV = x-iv)** · retos `gk-*`
+- [ ] Sin cifrar: quitar `x-key`, `x-iv` y `data`, mandar el JSON lógico → ¿200? (*modo contingencia*)
+- [ ] Sin `x-key` / sin `x-iv` / vacíos / intercambiados / no decodificables → ¿códigos de error distintos? (oráculo)
+- [ ] IV del JWE ≠ `x-iv`, IV de 16 bytes, `enc: A128GCM`, `alg: RSA-OAEP-256` en vez de `dir`, tag alterado, ciphertext truncado
+- [ ] `x-key` cifrada con **otra** llave pública (la tuya) → debe rechazar
+- [ ] Replay del mismo `x-key`/`x-iv`/`data` → ¿se acepta N veces?
+- [ ] Respuesta con la misma llave **y el mismo IV** del request → *nonce reuse* en GCM (reportar)
+- [ ] **Autorización detrás del cifrado**: repetir BOLA/BFLA/mass assignment **cifrando** (AppSecSweep perfil JWE_DIR, o `candela-hybrid.js gk3`)
+  ```
+  node tools/hybrid/candela-hybrid.js gk3 http://localhost:3000 <token> '{"accountId":1002}'
+  ```
+
 ## 2. OWASP API Security Top 10 (2023) · 🕯️ `/guide.html?m=api`
 
 - [ ] **API1 BOLA**: cambiar IDs en path/query/body/headers: `/accounts/{id}`, `?accountId=`, `{"userId":}`; IDs numéricos ±1, UUIDs filtrados en otras respuestas, `id[]=1&id[]=2`, `{"id":[1,2]}`, `{"id":{"$ne":null}}`, wrappers `{"id":{"id":2}}`

@@ -9,6 +9,8 @@
  *  flip <ticketB64> <offset> <charActual> <charNuevo> -> bit-flipping del IV de un ticket AES-CBC
  *  jwe <baseUrl> <key-prefijo> '<payloadJson>'        -> crea un JWE hacia el servidor con tu jwk embebido en el header
  *  jwe-decrypt <key.pem> <jwe>                        -> descifra un JWE con tu llave privada
+ *  gk3 <baseUrl> <token> '<json>'                     -> gatekeeper v3 (JWE dir/A256GCM + x-key/x-iv): cifra, envía y descifra
+ *  gk3-open <aesKeyHex> <jwe>                         -> descifra un JWE dir (request o response del gatekeeper v3)
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -75,6 +77,31 @@ const cmds = {
     const pt = Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString();
     console.log('header: ' + Buffer.from(ph, 'base64url').toString());
     try { console.log(JSON.stringify(JSON.parse(pt), null, 2)); } catch { console.log(pt); }
+  },
+  async gk3(base, token, json) {
+    base = base.replace(/\/$/, '');
+    const hs = await fetch(base + '/api/gk/v3/handshake').then((r) => r.json());
+    const k = crypto.randomBytes(32), iv = crypto.randomBytes(12);
+    const ph = b64u(JSON.stringify({ alg: 'dir', enc: 'A256GCM' }));
+    const c = crypto.createCipheriv('aes-256-gcm', k, iv);
+    c.setAAD(Buffer.from(ph));
+    const ct = Buffer.concat([c.update(JSON.stringify(JSON.parse(json))), c.final()]);
+    const data = [ph, '', b64u(iv), b64u(ct), b64u(c.getAuthTag())].join('.');
+    const headers = { 'Content-Type': 'application/json', 'x-key': b64u(crypto.publicEncrypt({ key: hs.publicKey, ...OAEP }, k)), 'x-iv': b64u(iv), Authorization: 'Bearer ' + token };
+    if (process.env.LAB_KEY) headers['x-lab-key'] = process.env.LAB_KEY;
+    console.log('→ x-key: ' + headers['x-key'] + '\n→ x-iv:  ' + headers['x-iv'] + '\n→ body:  ' + JSON.stringify({ data }) + '\n→ llave AES (hex): ' + k.toString('hex'));
+    const r = await fetch(base + '/api/gk/v3/accounts/detail', { method: 'POST', headers, body: JSON.stringify({ data }) });
+    const out = await r.json();
+    console.log('← HTTP ' + r.status + ' ' + JSON.stringify(out));
+    if (out.data) cmds['gk3-open'](k.toString('hex'), out.data);
+  },
+  'gk3-open'(keyHex, jwe) {
+    const [ph, , iv, ct, tag] = jwe.trim().split('.');
+    const d = crypto.createDecipheriv('aes-256-gcm', Buffer.from(keyHex, 'hex'), Buffer.from(iv, 'base64url'));
+    d.setAAD(Buffer.from(ph));
+    d.setAuthTag(Buffer.from(tag, 'base64url'));
+    const pt = Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString();
+    try { console.log('texto plano: ' + JSON.stringify(JSON.parse(pt), null, 2)); } catch { console.log(pt); }
   },
 };
 

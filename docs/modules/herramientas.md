@@ -9,7 +9,9 @@
 | `turbo-intruder/*.py` | OTP + XFF, race single-packet, GraphQL aliases | pegar en Turbo Intruder |
 | `race/race.js` | race condition con last-byte sync en Node | `node tools/race/race.js <url> <token> '<json>' 20` |
 | `burp-extension/PROMPT_EXTENSION.md` | **Orden para crear la extensión** tipo Turbo Intruder (Montoya) | pegar en Claude Code |
-| `appsecsweep/sweep.js` | Runner que explota los 48 hallazgos (solucionario ejecutable) | `npm run sweep` |
+| `appsecsweep/sweep.js` | Runner que explota los 50 hallazgos (solucionario ejecutable) | `npm run sweep` |
+| `appsecsweep/perfil-burp.js` | Perfil + llaves para la extensión de Burp AppSecSweep (gatekeeper v3 JWE_DIR, híbrido v1, JWE, sesión B) | `npm run perfil-burp` |
+| `hybrid/candela-hybrid.js gk3` | Cifra, envía y descifra contra el gatekeeper v3 (JWE dir/A256GCM) | `node tools/hybrid/candela-hybrid.js gk3 <url> <token> '{"accountId":1003}'` |
 | `wordlists/candela-secrets.txt` | Wordlist para secretos JWT | `hashcat -m 16500` |
 
 ## Entorno recomendado

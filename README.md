@@ -12,12 +12,12 @@ Usuario: `pentester / Pentester123!` · Víctimas: `valentina`, `mateo`, `admin`
 
 | Página | Qué hay |
 |---|---|
-| `/scoreboard.html` | 48 retos en 15 módulos, dificultad, pistas progresivas, envío de flags, reset |
+| `/scoreboard.html` | 50 retos en 15 módulos, dificultad, pistas progresivas, envío de flags, reset |
 | `/guide.html` | Guía paso a paso por módulo (razonamiento → explotación → remediación) |
 | `/docs.html?d=checklist` | **Checklist con payloads** de todos los temas |
 | `/docs.html?d=plataformas` | **Dónde practicar y profundizar** cada tema (PortSwigger, HTB, THM, crAPI, DVGA, Gandalf...) |
 | `/docs.html?d=despliegue` | Local, Docker y **Firebase (Hosting + Cloud Run)** |
-| `/appsecsweep.html` | Banco de pruebas para **AppSecSweep** / escáneres + comparador de cobertura |
+| `/appsecsweep.html` | Banco de pruebas de la extensión de Burp **AppSecSweep**: perfil con los 4 esquemas de cifrado (`npm run perfil-burp`), mapeo de los 50 hallazgos a sus módulos y comparador que lee su *Exportar JSON* |
 
 ## Módulos y retos
 | Módulo | Retos |
@@ -39,7 +39,7 @@ Usuario: `pentester / Pentester123!` · Víctimas: `valentina`, `mateo`, `admin`
 | 🪪 Liveness | confianza en el veredicto del cliente · suplantación con foto de documento |
 
 ## Herramientas (`tools/`)
-CLI de cifrado híbrido, addon de **mitmproxy** para sustitución de llave pública, forjador JWT/JWE, scripts de **Turbo Intruder**, race en Node, **prompt para crear una extensión de Burp tipo Turbo Intruder** (`tools/burp-extension/PROMPT_EXTENSION.md`) y el runner **AppSecSweep** (`npm run sweep`), que explota y confirma los 48 hallazgos (JSON + SARIF).
+CLI de cifrado híbrido, addon de **mitmproxy** para sustitución de llave pública, forjador JWT/JWE, scripts de **Turbo Intruder**, race en Node, **prompt para crear una extensión de Burp tipo Turbo Intruder** (`tools/burp-extension/PROMPT_EXTENSION.md`) el generador de perfil para la extensión **AppSecSweep** (`npm run perfil-burp`) y el runner de referencia (`npm run sweep`), que explota y confirma los 50 hallazgos (JSON + SARIF). Incluye un **gatekeeper v3** con el esquema JWE_DIR (x-key + JWE dir/A256GCM con IV = x-iv) para practicar pruebas detrás del cifrado.
 
 ## Licencia
 MIT. Úsalo solo contra sistemas propios o con autorización.
