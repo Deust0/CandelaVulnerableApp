@@ -2,7 +2,7 @@
 
 Muchas apps bancarias "protegen" el request con ofuscación (XOR, base64, reverse), cifrado (AES con llave en el JS) y una **firma** (`HMAC(ts + body)`) para impedir que se modifique en Burp. Si el navegador puede generar la firma, tú también: solo tienes que encontrar **dónde** y **cómo**.
 
-**Dónde:** menú *Programadas* → `/transfer-v2.html` → `POST /api/secure/v2/transfer` con headers `x-candela-ts`, `x-candela-signature`, `x-device-id` y body `{"p":"<payload ofuscado>"}`. El código está en `/js/vendor.sec.min.js`, ofuscado y **sin source map**.
+**Dónde:** menú **Pagos programados** → `/transfer-v2.html` → `POST /api/secure/v2/transfer` con headers `x-candela-ts`, `x-candela-signature`, `x-device-id` y body `{"p":"<payload ofuscado>"}`. El código está en `/js/vendor.sec.min.js`, ofuscado y **sin source map**.
 
 ### <a id="re-signed-payload"></a>Payload firmado por más de S/ 10,000 ★★★★
 

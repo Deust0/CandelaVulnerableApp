@@ -20,7 +20,7 @@ La respuesta trae `role: "admin"` y un token de admin + flag.
 ### <a id="ma-profile-tier"></a>Escalar tier y límite desde el perfil ★★
 <details><summary>🧭 Ruta de explotación</summary>
 
-1. Configuración → Perfil → Guardar: `PATCH /api/v1/users/me {"fullName","phone","email"}`.
+1. **Mi perfil → Datos personales → Guardar**: `PATCH /api/v1/users/me {"fullName","phone","email"}`.
 2. Agrega propiedades que viste en `GET /users/me`:
    ```json
    {"fullName":"Pentester","accountTier":"black","dailyTransferLimit":999999,"kycStatus":"VERIFIED"}

@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Retos - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<title>Retos | Candela Lab</title><link rel="stylesheet" href="/css/app.css"></head>
 <body><main>
 <div class="module-head"><h1>🏁 Scoreboard</h1><div><b id="prog"></b></div></div>
-<div class="card"><label>¿Encontraste una flag manualmente? Envíala:</label><div style="display:flex;gap:8px"><input id="flag" placeholder="CANDELA{...}"><button id="sub">Enviar</button></div>
+<div class="card"><label>¿Encontraste una flag manualmente? Envíala:</label><div style="display:flex;gap:8px"><input id="flag" placeholder="FLAG{...}"><button id="sub">Enviar</button></div>
   <p class="small muted">La mayoría de retos se marcan solos cuando el servidor detecta la explotación. Para reiniciar datos (saldos, usuarios): <a href="#" id="reset">reset de datos</a> · <a href="#" id="resetAll">reset total (incluye progreso)</a>.</p></div>
 <div id="mods"></div></main>
-<script src="/js/app.bundle.min.js"></script>
+<script src="/js/lab.js"></script>
 <script>
-const { api, toast, esc, $ } = window.Candela;
+const { api, toast, esc, $ } = window.Lab;
 const NAMES = { hybrid: 'Cifrado híbrido y JWE', api: 'OWASP API Security Top 10', jwt: 'JWT / JWE', ssti: 'SSTI', xxe: 'XXE', oauth: 'OAuth 2.0', js: 'Secretos en JavaScript', ratelimit: 'Rate limit y race conditions', graphql: 'GraphQL', reverse: 'Ingeniería inversa de payloads', json: 'Interoperabilidad JSON', massassign: 'Mass Assignment', deser: 'Deserialización insegura', llm: 'LLM / IA (OWASP LLM Top 10)', liveness: 'Bypass de liveness' };
 async function load() {
   const cs = await api('/api/lab/challenges');

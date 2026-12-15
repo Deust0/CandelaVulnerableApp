@@ -23,7 +23,7 @@
 
 <details><summary>🧭 Ruta de explotación</summary>
 
-1. Página de inicio → *¿Olvidaste tu contraseña?* → usuario `mateo` → **Enviarme OTP**.
+1. Login → *¿Olvidaste tu clave?* → usuario `mateo` → **Enviarme OTP**.
 2. Envía 6 OTP incorrectos a `POST /api/v1/auth/otp/verify` → `429 Demasiados intentos desde tu IP` y la respuesta muestra `yourIp`.
 3. Agrega `X-Forwarded-For: 1.2.3.4` → los intentos vuelven a estar disponibles: el límite usa ese header.
 4. Fuerza bruta 0000-9999 rotando la IP cada 4 intentos:
@@ -37,7 +37,7 @@
 ### <a id="rl-race-coupon"></a>Race condition: cupón de un solo uso ★★★
 <details><summary>🧭 Ruta de explotación</summary>
 
-1. Dashboard → Cupón `BIENVENIDA500` → canjéalo una vez: `+S/ 500`. Un segundo intento da `409 Ya canjeaste este cupón`.
+1. **Inicio → Promociones** → código `BIENVENIDA500` → canjéalo una vez: `+S/ 500`. Un segundo intento da `409 Ya canjeaste este cupón`.
 2. El servidor verifica, **espera 250 ms** ("llamada al core") y luego registra el canje: ventana TOCTOU.
 3. Usa *Reset de datos* en el Scoreboard para volver a empezar.
 4. Envía 20-30 peticiones **simultáneas**:

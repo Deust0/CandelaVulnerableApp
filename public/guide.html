@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guías - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<title>Guías | Candela Lab</title><link rel="stylesheet" href="/css/app.css"></head>
 <body><main style="display:grid;grid-template-columns:240px 1fr;gap:22px">
 <aside class="card" style="align-self:start;position:sticky;top:70px"><h3>📘 Guías</h3><div id="idx" class="small"></div>
   <hr style="border-color:var(--line)"><div class="small"><a href="/docs.html?d=checklist">✅ Checklist de payloads</a><br><a href="/docs.html?d=plataformas">🎯 Plataformas de práctica</a><br><a href="/docs.html?d=despliegue">🚀 Despliegue (local / Firebase)</a><br><a href="/docs.html?d=appsecsweep">🧪 AppSecSweep</a></div></aside>
 <article class="card guide" id="g">Selecciona un módulo.</article></main>
-<script src="/js/app.bundle.min.js"></script>
+<script src="/js/lab.js"></script>
 <script>
-const { api, $ } = window.Candela;
+const { api, $ } = window.Lab;
 const ORDER = ['hybrid', 'api', 'jwt', 'ssti', 'xxe', 'oauth', 'js', 'ratelimit', 'graphql', 'reverse', 'json', 'massassign', 'deser', 'llm', 'liveness', 'herramientas'];
 (async () => {
   const gs = await api('/api/lab/guides');

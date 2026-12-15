@@ -35,7 +35,7 @@ async function req(method, p, { body, headers = {}, token, raw, redirect = 'manu
   return { status: r.status, headers: r.headers, text, json };
 }
 const b64u = (b) => Buffer.from(b).toString('base64url');
-const flagIn = (x) => { const m = /CANDELA\{[^}]+\}/.exec(typeof x === 'string' ? x : JSON.stringify(x)); return m && m[0]; };
+const flagIn = (x) => { const m = /FLAG\{[^}]+\}/.exec(typeof x === 'string' ? x : JSON.stringify(x)); return m && m[0]; };
 const submit = (flag) => req('POST', '/api/lab/submit', { body: { flag } });
 const rsa = () => crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const OAEP = { padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' };

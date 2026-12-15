@@ -55,7 +55,6 @@ export class CandelaSecure {
     const body = await r.json();
     if (!body.data) throw Object.assign(new Error(body.error || 'Error'), { data: body });
     const out = await this.decrypt(r.headers.get('x-key'), r.headers.get('x-iv'), body.data);
-    if (out.flag) window.Candela && window.Candela.toast('🚩 ¡Reto resuelto! ' + out.flag, 'flag');
     if (!r.ok) throw Object.assign(new Error(out.error || 'Error'), { data: out });
     return out;
   }

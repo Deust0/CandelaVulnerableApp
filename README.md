@@ -1,6 +1,6 @@
 # 🕯️ Candela App: laboratorio de pentesting AppSec bancario
 
-**Candela App** es una banca digital deliberadamente vulnerable, en la línea de OWASP Juice Shop, para preparar evaluaciones de **hacking AppSec**. Tiene buenas prácticas visibles (cifrado híbrido, JWE, OAuth + MFA, KYC con prueba de vida, firmas de payload, rate limiting) y cada una esconde una falla típica de banca. Cada vulnerabilidad tiene una **ruta de explotación paso a paso** dentro de la app.
+**Candela App** es una banca digital deliberadamente vulnerable, en la línea de OWASP Juice Shop, para preparar evaluaciones de **hacking AppSec**. Tiene buenas prácticas visibles (cifrado híbrido, JWE, OAuth + MFA, KYC con prueba de vida, firmas de payload, rate limiting) y cada una esconde una falla típica de banca. La **banca** (`/`) se ve y se comporta como un banco real, sin pistas; el **laboratorio** (`/lab.html`) está aparte, con retos, guías paso a paso, checklist y el aviso en vivo de flags `FLAG{...}`.
 
 > ⚠️ **Solo para uso educativo, en local o en un entorno privado.** Contiene RCE real (SSTI, deserialización). Ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
@@ -12,6 +12,8 @@ Usuario: `pentester / Pentester123!` · Víctimas: `valentina` (CA-1002), `mateo
 
 | Página | Qué hay |
 |---|---|
+| `/` | **Banco Candela**: la banca por internet que atacas (login, cuentas, transferencias, pagos programados, asistente virtual, verificación de identidad, perfil) |
+| `/lab.html` | **Inicio del laboratorio**: usuarios, mapa de dónde está cada módulo en la banca, simulaciones, reset y aviso en vivo de flags |
 | `/scoreboard.html` | 50 retos en 15 módulos, dificultad, pistas progresivas, envío de flags, reset |
 | `/guide.html` | Guía paso a paso por módulo (razonamiento → explotación → remediación) |
 | `/docs.html?d=checklist` | **Checklist con payloads** de todos los temas |

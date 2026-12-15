@@ -2,7 +2,7 @@
 
 En arquitecturas bancarias el mismo JSON pasa por varios componentes: WAF → API Gateway → microservicio validador → core. Si **dos parsers interpretan distinto el mismo documento**, el validador aprueba una cosa y el ejecutor hace otra.
 
-**Dónde:** Dashboard → **Transferencia rápida** → `POST /api/v1/transfers/quick` (límite S/ 1,000).
+**Dónde:** **Transferencias → Transferencia inmediata** → `POST /api/v1/transfers/quick` (límite S/ 1,000).
 - **Validador** ("gateway"): parser propio *first-key-wins* + `parseInt(amount)`
 - **Ejecutor** ("core"): `JSON.parse` (*last-key-wins*) + `Number(amount)`
 

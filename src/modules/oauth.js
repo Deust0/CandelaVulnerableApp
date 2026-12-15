@@ -49,12 +49,12 @@ module.exports = function (app) {
     const q = req.query;
     if (q.client_id !== 'candela-web') return res.status(400).send('client_id inválido');
     if (!String(q.redirect_uri || '').startsWith(origin(req) + '/sas/')) return res.status(400).send('redirect_uri no registrado');
-    res.send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Candela ID</title><link rel="stylesheet" href="/css/app.css"></head>
-<body class="idp"><div class="card narrow"><h1>🕯️ Candela ID</h1><p class="muted">Inicia sesión para continuar en <b>Candela App</b></p>
+    res.send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Candela ID</title><link rel="stylesheet" href="/css/banca.css"></head>
+<body class="idp"><div class="card narrow"><h1><span class="bk-logo" style="color:var(--brand)"><span class="mark">●</span>Candela ID</span></h1><p class="muted">Inicia sesión para continuar en <b>Banca por Internet</b></p>
 <form method="post" action="/idp/authorize">
 ${['client_id', 'redirect_uri', 'state', 'code_challenge', 'response_type'].map((k) => `<input type="hidden" name="${k}" value="${esc(q[k])}">`).join('')}
-<label>Usuario<input name="username" value="pentester"></label><label>Contraseña<input name="password" type="password" placeholder="Pentester123!"></label>
-<button>Continuar</button></form><p class="muted small">Laboratorio: usuario <code>pentester</code> / <code>Pentester123!</code></p></div></body></html>`);
+<label>Usuario<input name="username" autocomplete="username"></label><label>Clave<input name="password" type="password" autocomplete="current-password"></label>
+<button style="width:100%">Continuar</button></form><p class="muted small">Candela ID es tu identidad única para todos los canales de Banco Candela.</p></div></body></html>`);
   });
 
   app.post('/idp/authorize', form, (req, res) => {

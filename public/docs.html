@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Documentación - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<title>Documentación | Candela Lab</title><link rel="stylesheet" href="/css/app.css"></head>
 <body><main><article class="card guide" id="g">Cargando...</article></main>
-<script src="/js/app.bundle.min.js"></script>
+<script src="/js/lab.js"></script>
 <script>
 const d = new URLSearchParams(location.search).get('d') || 'checklist';
-Candela.api('/api/lab/docs/' + encodeURIComponent(d)).then((r) => { document.getElementById('g').innerHTML = r.html; });
+Lab.api('/api/lab/docs/' + encodeURIComponent(d)).then((r) => { document.getElementById('g').innerHTML = r.html; });
 </script></body></html>

@@ -11,7 +11,7 @@ npm install          # instala dependencias y compila el bundle JS (postinstall)
 npm start            # http://localhost:3000
 ```
 - Requisitos: Node.js 20 o superior.
-- Usuario: `pentester / Pentester123!`. Scoreboard: `/scoreboard.html`. Guías: `/guide.html`.
+- Usuario: `pentester / Pentester123!`. Banca: `/`. Laboratorio (retos, guías, flags): `/lab.html`.
 - Burp: configura el navegador de Burp (o FoxyProxy) y navega a `http://localhost:3000`. En Firefox, para que localhost pase por el proxy, pon `network.proxy.allow_hijacking_localhost = true` en `about:config` (o usa `http://127.0.0.1.nip.io:3000` si tienes DNS).
 - WebCrypto (cifrado híbrido) solo funciona en **contextos seguros**: `localhost`/`127.0.0.1` o HTTPS. Si accedes por la IP de tu LAN (`http://192.168...`), el cifrado del navegador falla. Usa localhost, un túnel HTTPS o Cloud Run.
 - Variables opcionales: `PORT` (3000), `FLAG_SEED` (cambia las flags), `LAB_KEY` (protege el acceso), `PUBLIC_URL` (URL pública para OAuth/jku detrás de un proxy).

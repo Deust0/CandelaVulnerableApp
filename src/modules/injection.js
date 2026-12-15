@@ -27,7 +27,7 @@ module.exports = function (app) {
     const acc = store.accountsOf(req.user.id)[0];
     let out;
     try {
-      out = env.renderString(tpl, { name: req.user.fullName, balance: acc ? acc.balance.toFixed(2) : '0.00', bank: { name: 'Candela App', support: '0800-CANDELA' } });
+      out = env.renderString(tpl, { name: req.user.fullName, balance: acc ? acc.balance.toFixed(2) : '0.00', bank: { name: 'Banco Candela', support: '0800-CANDELA' } });
     } catch (e) {
       return res.status(400).json({ error: 'Error de plantilla', detail: e.message });
     }

@@ -1,14 +1,13 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GraphQL - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<title>API Explorer (interno) | Banco Candela</title><link rel="stylesheet" href="/css/banca.css"></head>
 <body><main>
-<h1>◈ Candela GraphQL</h1>
+<h1>API Explorer</h1><p class="lead">Consola GraphQL para equipos internos de desarrollo.</p>
 <div class="grid">
   <div class="card"><label>Query</label><textarea id="q" style="min-height:300px">query MisCuentas {
   me { fullName role }
   myAccounts { number balance nickname }
-}</textarea><label>Variables (JSON)</label><textarea id="vars" style="min-height:60px">{}</textarea><button id="run">▶ Ejecutar</button>
-  <p class="small muted">Tip: el body también acepta un arreglo de operaciones (batching).</p></div>
+}</textarea><label>Variables (JSON)</label><textarea id="vars" style="min-height:60px">{}</textarea><button id="run">▶ Ejecutar</button></div>
   <div class="card"><label>Respuesta</label><pre id="out" style="min-height:380px"></pre></div>
 </div></main>
 <script src="/js/app.bundle.min.js"></script>

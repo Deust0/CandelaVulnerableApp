@@ -1,60 +1,46 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Candela App - Banca digital</title><link rel="stylesheet" href="/css/app.css"></head>
-<body>
-<main>
-  <section class="hero">
-    <h1>🕯️ <span>Candela</span> App</h1>
-    <p class="muted">Banca digital "segura" con cifrado híbrido, JWE, OAuth 2.0, MFA, KYC con prueba de vida y asistente con IA.<br>
-    <b>Laboratorio de pentesting AppSec</b>: cada funcionalidad tiene una vulnerabilidad realista con su guía de explotación paso a paso.</p>
-    <p class="warn small">⚠️ Aplicación deliberadamente vulnerable (incluye ejecución remota de código). Úsala solo en local o en un entorno privado. Ver <a href="/docs.html?d=despliegue">Despliegue</a>.</p>
+<title>Banco Candela | Banca por Internet</title><link rel="stylesheet" href="/css/banca.css"></head>
+<body class="login-page" data-layout="public">
+<header class="bk-top" style="background:transparent;box-shadow:none;position:static"><div class="bk-wrap"><a class="bk-logo" href="/"><span class="mark">●</span>Candela <small>Banca por Internet</small></a>
+  <nav class="bk-nav"><a href="#">Personas</a><a href="#">Empresas</a><a href="#">Promociones</a><a href="#">Ayuda</a></nav></div></header>
+<div class="login">
+  <section class="promo">
+    <h1>Tu banco, donde estés.</h1>
+    <p>Consulta tus cuentas, transfiere al instante, programa tus pagos y habla con nuestro asistente virtual las 24 horas.</p>
+    <ul>
+      <li>🔒 Operaciones protegidas con cifrado de extremo a extremo</li>
+      <li>⚡ Transferencias inmediatas entre cuentas Candela</li>
+      <li>🪪 Verificación de identidad 100% digital</li>
+      <li>🎁 Abre tu cuenta hoy y recibe S/ 500 con el código <b>BIENVENIDA500</b></li>
+    </ul>
   </section>
-  <div class="grid">
-    <div class="card">
-      <h2>Ingresar</h2>
-      <form id="f"><label>Usuario</label><input id="u" value="pentester" autocomplete="username">
-      <label>Contraseña</label><input id="p" type="password" placeholder="Pentester123!" autocomplete="current-password">
-      <button>Ingresar</button> <a class="btn" style="background:#3d4a86;color:#fff" href="/sas/login">Ingresar con Candela ID</a></form>
-      <p class="muted small">Usuario de laboratorio: <code>pentester</code> / <code>Pentester123!</code>. Víctimas: <code>valentina</code>, <code>mateo</code>, <code>admin</code>.</p>
-      <details class="small"><summary>¿Olvidaste tu contraseña?</summary>
-        <label>Usuario</label><input id="ru"><button class="secondary" id="otpReq" type="button">Enviarme OTP por SMS</button>
-        <label>OTP (4 dígitos)</label><input id="otp"><label>Nueva contraseña</label><input id="np" type="password">
-        <button class="secondary" id="otpVer" type="button">Validar OTP</button></details>
-      <details class="small"><summary>Crear cuenta</summary>
-        <label>Usuario</label><input id="nu"><label>Contraseña (mín. 8)</label><input id="npw" type="password"><label>Nombre completo</label><input id="nfn">
-        <label>Código de referido (opcional)</label><input id="nref"><button class="secondary" id="reg" type="button">Registrarme</button></details>
-    </div>
-    <div class="card">
-      <h2>Mapa de módulos</h2>
-      <table class="small" id="map"></table>
-    </div>
-  </div>
-</main>
+  <section class="box">
+    <h2 style="margin-bottom:4px">Ingresa a tu Banca por Internet</h2>
+    <p class="muted small" style="margin-top:0">Nunca te pediremos tu clave por correo, llamada o SMS.</p>
+    <form id="f"><label>Usuario</label><input id="u" autocomplete="username" placeholder="Tu usuario">
+      <label>Clave de internet</label><input id="p" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button style="width:100%">Ingresar</button></form>
+    <p class="divider">o</p>
+    <a class="btn btn-id" href="/sas/login" style="text-align:center">Ingresar con Candela ID</a>
+    <details><summary>¿Olvidaste tu clave?</summary>
+      <label>Usuario</label><input id="ru"><button class="secondary" id="otpReq" type="button">Enviarme un código por SMS</button>
+      <label>Código de verificación (4 dígitos)</label><input id="otp" inputmode="numeric"><label>Nueva clave</label><input id="np" type="password">
+      <button id="otpVer" type="button">Cambiar clave</button></details>
+    <details><summary>¿Aún no eres cliente? Abre tu cuenta</summary>
+      <label>Nombre completo</label><input id="nfn"><label>Usuario</label><input id="nu"><label>Clave (mínimo 8 caracteres)</label><input id="npw" type="password">
+      <label>Código de invitación de un amigo (opcional)</label><input id="nref" placeholder="REF-...">
+      <button id="reg" type="button">Abrir mi cuenta</button></details>
+  </section>
+</div>
+<footer class="bk-foot" style="margin-top:0"><div class="bk-wrap"><span>© 2026 Banco Candela S.A. · Atención 24 h: (01) 311-0000</span><span><a href="#">Seguridad</a><a href="#">Privacidad</a><a href="#">Términos y condiciones</a></span></div></footer>
 <script src="/js/app.bundle.min.js"></script>
 <script>
 const { api, login, toast, $ } = window.Candela;
 const next = new URLSearchParams(location.search).get('next') || '/dashboard.html';
 $('#f').onsubmit = async (e) => { e.preventDefault(); try { await login($('#u').value, $('#p').value); location.href = next; } catch (err) { toast(err.message, 'error'); } };
-$('#otpReq').onclick = async () => { const r = await api('/api/v1/auth/otp/request', { method: 'POST', body: { username: $('#ru').value } }); toast(r.message + (r.phone ? ' (' + r.phone + ')' : '')); };
-$('#otpVer').onclick = async () => { try { const r = await api('/api/v1/auth/otp/verify', { method: 'POST', body: { username: $('#ru').value, otp: $('#otp').value, newPassword: $('#np').value } }); toast(r.message); } catch (e) { toast(e.message, 'error'); } };
-$('#reg').onclick = async () => { try { const r = await api('/api/v1/auth/register', { method: 'POST', body: { username: $('#nu').value, password: $('#npw').value, fullName: $('#nfn').value, referralCode: $('#nref').value || undefined } }); Candela.auth.set(r.token); toast(r.message); setTimeout(() => location.href = '/dashboard.html', 800); } catch (e) { toast(e.message, 'error'); } };
-const MAP = [
-  ['hybrid', 'Cifrado híbrido (x-key/x-iv, JWE)', 'Mis cuentas → Transferir / Perfil seguro / Ticket / Estado JWE'],
-  ['api', 'OWASP API Top 10', 'Mis cuentas, Configuración, /api/v0, /api/docs'],
-  ['jwt', 'JWT / JWE avanzados', 'Token de sesión, /.well-known/jwks.json, Configuración → Avatar'],
-  ['ssti', 'SSTI', 'Configuración → Plantilla de notificación'],
-  ['xxe', 'XXE', 'Configuración → Importación masiva XML'],
-  ['oauth', 'OAuth 2.0 (MFA bypass, Code Injection)', 'Ingresar con Candela ID'],
-  ['js', 'Secretos en JS compilado', 'app.bundle.min.js(.map)'],
-  ['ratelimit', 'Rate limit y race conditions', 'Olvidé contraseña, Cupones'],
-  ['graphql', 'GraphQL', 'GraphQL'],
-  ['reverse', 'Ingeniería inversa de payloads', 'Programadas (vendor.sec.min.js)'],
-  ['json', 'Interoperabilidad JSON', 'Mis cuentas → Transferencia rápida'],
-  ['massassign', 'Mass Assignment / Prototype Pollution', 'Registro, Configuración'],
-  ['deser', 'Deserialización insegura', 'Configuración → Tema'],
-  ['llm', 'LLM / Prompt Injection', 'CandelaBot'],
-  ['liveness', 'Bypass de liveness', 'Verificación (KYC)'],
-];
-$('#map').innerHTML = '<tr><th>Módulo</th><th>Dónde practicar</th><th>Guía</th></tr>' + MAP.map(([id, t, w]) => `<tr><td>${t}</td><td class="muted">${w}</td><td><a href="/guide.html?m=${id}">abrir</a></td></tr>`).join('');
+$('#otpReq').onclick = async () => { try { const r = await api('/api/v1/auth/otp/request', { method: 'POST', body: { username: $('#ru').value } }); toast(r.message + (r.phone ? ' (' + r.phone + ')' : ''), 'ok'); } catch (e) { toast(e.message, 'error'); } };
+$('#otpVer').onclick = async () => { try { const r = await api('/api/v1/auth/otp/verify', { method: 'POST', body: { username: $('#ru').value, otp: $('#otp').value, newPassword: $('#np').value } }); toast(r.message, 'ok'); } catch (e) { toast(e.message, 'error'); } };
+$('#reg').onclick = async () => { try { const r = await api('/api/v1/auth/register', { method: 'POST', body: { username: $('#nu').value, password: $('#npw').value, fullName: $('#nfn').value, referralCode: $('#nref').value || undefined } }); Candela.auth.set(r.token); toast('¡Bienvenido/a a Banco Candela!', 'ok'); setTimeout(() => location.href = '/dashboard.html', 800); } catch (e) { toast(e.message, 'error'); } };
 </script>
 </body></html>

@@ -37,7 +37,7 @@ Código fuente del cliente: `client-src/secure.js` (visible en el source map `/j
    node tools/hybrid/candela-hybrid.js genkeys att
    node tools/hybrid/candela-hybrid.js server-key http://localhost:3000
    ```
-2. En el dashboard pulsa **Ver perfil cifrado** y envía `GET /api/secure/profile?...` a **Repeater**.
+2. En **Inicio → Documentos** pulsa **Ver mis datos** y envía `GET /api/secure/profile?...` a **Repeater**.
 3. Reemplaza el header `x-client-pubkey` por el contenido de `att.pub.b64`.
 4. Envía la petición. Copia de la respuesta los headers `x-key`, `x-iv` y el campo `data`.
 5. Descifra:
@@ -50,7 +50,7 @@ Código fuente del cliente: `client-src/secure.js` (visible en el source map `/j
 
 1. Abre `Sources` → `app.bundle.min.js` → como hay source map, verás `secure.js`.
 2. Pon un breakpoint en `decrypt()` dentro de `CandelaSecure`, en la línea del `JSON.parse(...)`.
-3. Pulsa **Ver perfil cifrado** e inspecciona el objeto completo: verás `_internal`.
+3. Pulsa **Ver mis datos** (Inicio → Documentos) e inspecciona el objeto completo: verás `_internal`.
 
 **Opción C: consola.** `await (await Candela.getSecure()).request('GET','/api/secure/profile',{})` devuelve el objeto completo descifrado.
 
@@ -72,7 +72,7 @@ Código fuente del cliente: `client-src/secure.js` (visible en el source map `/j
 
 1. `node tools/hybrid/candela-hybrid.js genkeys att`: copia el valor JSON de `publicKey` que imprime.
 2. Burp → *Proxy → Options → Match and Replace*, o intercepta la **respuesta** de `GET /api/secure/handshake` (activa *Intercept responses*).
-3. Reemplaza el valor de `"publicKey"` por tu PEM (con los `\n`). Recarga el dashboard para que la app haga un nuevo handshake.
+3. Reemplaza el valor de `"publicKey"` por tu PEM (con los `\n`). Recarga la página de Inicio para que la app haga un nuevo handshake.
 4. Haz una transferencia normal de S/ 100. Intercepta `POST /api/secure/transfer`.
 5. Descifra el request con **tu** llave privada:
    ```bash
@@ -111,7 +111,7 @@ byte:   { " a m t " : " 0 0 1  0  0  "  ,  "
 
 <details><summary>🧭 Ruta de explotación paso a paso</summary>
 
-1. En el dashboard genera un ticket por **100**. Copia el ticket.
+1. En **Transferencias → Operaciones pre-aprobadas** genera una operación por **100**. Copia el ticket.
 2. Cambia el byte 10 del IV (el `1` de `00100`) a `9`: `IV[10] ^= ord('1') ^ ord('9')`.
    ```bash
    node tools/hybrid/candela-hybrid.js flip '<ticket>' 10 1 9
@@ -138,7 +138,7 @@ En Burp: *Decoder* (Base64 → Hex), edita el byte 0x0A y vuelve a codificar.
 
 <details><summary>🧭 Ruta de explotación paso a paso</summary>
 
-1. Observa la petición original: pulsa **Estado de cuenta (JWE)** y decodifica la primera parte del JWE (base64url) en Burp Decoder. Verás `{"alg":"RSA-OAEP-256","enc":"A256GCM","kid":"candela-enc-1","jwk":{...}}`.
+1. Observa la petición original: pulsa **Inicio → Documentos → Estado de cuenta** y decodifica la primera parte del JWE (base64url) en Burp Decoder. Verás `{"alg":"RSA-OAEP-256","enc":"A256GCM","kid":"candela-enc-1","jwk":{...}}`.
 2. Genera tu llave y un JWE con `sub: 2` y tu jwk:
    ```bash
    node tools/hybrid/candela-hybrid.js genkeys att

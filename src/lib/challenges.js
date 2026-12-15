@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 
 const SEED = process.env.FLAG_SEED || 'candela-lab-seed';
-const flagFor = (id) => `CANDELA{${id}_${crypto.createHmac('sha256', SEED).update(id).digest('hex').slice(0, 10)}}`;
+const flagFor = (id) => `FLAG{${id}_${crypto.createHmac('sha256', SEED).update(id).digest('hex').slice(0, 10)}}`;
 
 // difficulty: 1 (fácil) .. 5 (experto)
 const list = [

@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Procesando inicio de sesión...</title><link rel="stylesheet" href="/css/app.css"></head>
-<body class="idp"><div class="card narrow"><h2>🕯️ Candela App</h2><p id="st">Validando tu identidad con Candela ID...</p><pre id="dbg" class="small" hidden></pre></div>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iniciando sesión | Banco Candela</title><link rel="stylesheet" href="/css/banca.css"></head>
+<body class="idp" data-layout="public"><div class="card narrow"><h2><span class="pill">Candela</span> Banca por Internet</h2><p id="st">Validando tu identidad con Candela ID...</p><pre id="dbg" class="small" hidden></pre></div>
 <script src="/js/app.bundle.min.js"></script>
 <script>
 const { $ } = window.Candela;
@@ -8,7 +8,7 @@ const q = new URLSearchParams(location.search);
 const st = (t) => $('#st').textContent = t;
 async function post(url, body) { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'include' }); return r.json(); }
 function done(r) {
-  Candela.auth.set(r.token); st('¡Bienvenido/a ' + r.user.fullName + '! Redirigiendo...'); setTimeout(() => location.href = '/dashboard.html', r.flag ? 4000 : 1200);
+  Candela.auth.set(r.token); st('¡Bienvenido/a ' + r.user.fullName + '! Redirigiendo...'); setTimeout(() => location.href = '/dashboard.html', 1200);
 }
 (async () => {
   // SAS / ProcessAuth: intercambio del authorization code

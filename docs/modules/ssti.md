@@ -1,6 +1,6 @@
 # 🧪 Server-Side Template Injection (SSTI)
 
-**Dónde:** Configuración → **Plantilla de notificación** → `POST /api/v1/notifications/template {"template":"..."}`.
+**Dónde:** **Mi perfil → Alertas → Mensaje de tu alerta de saldo** (botón *Ver cómo se verá*) → `POST /api/v1/notifications/template {"template":"..."}`.
 El servidor renderiza tu plantilla con **Nunjucks** (`env.renderString(template, ctx)`). Hay un "WAF" que bloquea las palabras literales `process`, `require`, `child_process`, `mainModule`, `execSync`.
 
 ### <a id="ssti-detect"></a>Detección ★

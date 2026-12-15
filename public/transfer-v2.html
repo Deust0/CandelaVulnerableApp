@@ -1,19 +1,24 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Transferencias programadas - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<title>Pagos programados | Banco Candela</title><link rel="stylesheet" href="/css/banca.css"></head>
 <body><main>
-<h1>📅 Transferencias programadas (API v2 firmada)</h1>
-<div class="grid"><div class="card">
-  <p class="muted small">Protección anti-manipulación: el payload se ofusca y se firma en el dispositivo (x-candela-signature). Máximo S/ 10,000.</p>
-  <label>Desde</label><input id="from" value="CA-1003"><label>Hacia</label><input id="to" value="CA-1004"><label>Monto</label><input id="amt" type="number" value="1500"><label>Fecha</label><input id="date" type="date">
-  <button id="go">Programar</button><pre id="out" class="small"></pre></div></div></main>
+<h1>Pagos programados</h1><p class="lead">Programa una transferencia para una fecha futura.</p>
+<div class="grid-2"><div class="card">
+  <div class="row"><div><label>Cuenta de origen</label><input id="from" value="CA-1003"></div><div><label>Cuenta de destino</label><input id="to" placeholder="CA-0000"></div></div>
+  <div class="row"><div><label>Monto (S/)</label><input id="amt" type="number" placeholder="0.00"></div><div><label>Fecha de ejecución</label><input id="date" type="date"></div></div>
+  <button id="go">Programar pago</button>
+  <p class="secure-note">🛡️ Protegido con firma digital del dispositivo · Máximo S/ 10,000 por pago</p>
+  <div id="out"></div></div>
+  <div class="card"><h3>¿Cómo funciona?</h3><ul class="small muted" style="padding-left:18px"><li>El pago se ejecuta automáticamente en la fecha elegida.</li><li>Debes tener saldo suficiente ese día.</li><li>Puedes cancelarlo hasta un día antes.</li></ul></div></div></main>
 <script src="/js/app.bundle.min.js"></script>
 <script src="/js/vendor.sec.min.js"></script>
 <script>
-const { toast, $ } = window.Candela;
-Candela.requireLogin();
+const { api, money, esc, $ } = window.Candela;
+if (Candela.requireLogin()) api('/api/v1/accounts').then((a) => { if (a[0]) $('#from').value = a[0].number; });
+$('#date').valueAsDate = new Date(Date.now() + 86400000);
 $('#go').onclick = async () => {
-  try { $('#out').textContent = JSON.stringify(await window.__cv2.s({ fromAccount: $('#from').value, toAccount: $('#to').value, amount: Number($('#amt').value), date: $('#date').value }), null, 2); }
-  catch (e) { toast(e.message, 'error'); }
+  try { const r = await window.__cv2.s({ fromAccount: $('#from').value, toAccount: $('#to').value.trim(), amount: Number($('#amt').value), date: $('#date').value });
+    $('#out').innerHTML = r.error ? `<div class="alert bad">${esc(r.error)}</div>` : `<div class="alert ok">Pago programado por <b>${money(r.amount || $('#amt').value)}</b> para el ${esc($('#date').value)}.</div>`; }
+  catch (e) { $('#out').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
 };
 </script></body></html>

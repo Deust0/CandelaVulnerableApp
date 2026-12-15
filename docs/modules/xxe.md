@@ -1,6 +1,6 @@
 # 📄 XML External Entities (XXE)
 
-**Dónde:** Configuración → **Importación masiva** (formato bancario ISO 20022 `pain.001`) → `POST /api/v1/transfers/bulk-import` con `Content-Type: application/xml`.
+**Dónde:** **Transferencias → Pagos masivos** (sube el XML; hay una plantilla descargable) (formato bancario ISO 20022 `pain.001`) → `POST /api/v1/transfers/bulk-import` con `Content-Type: application/xml`.
 La respuesta es una vista previa (`dryRun`) que **refleja** el nombre del beneficiario (`<Cdtr><Nm>`), y si el monto es inválido lo **refleja en el mensaje de error** (XXE basado en errores).
 
 > Por seguridad, las lecturas de archivo están confinadas a un sistema de archivos simulado (`fakefs/`): `/etc/passwd`, `/etc/hostname`, `/etc/candela/flag.txt`, `/app/config/application.yml`, `/app/keys/*`.
@@ -25,7 +25,7 @@ La respuesta es una vista previa (`dryRun`) que **refleja** el nombre del benefi
      <Amt>1.00</Amt><Cdtr><Nm>&x;</Nm></Cdtr><CdtrAcct>CA-1004</CdtrAcct>
    </CdtTrfTxInf></PmtInf></CstmrCdtTrfInitn></Document>
    ```
-5. **Basado en errores:** pon la entidad en `<Amt>&x;</Amt>` → `Monto inválido en la línea 1: 'CANDELA{...}'`.
+5. **Basado en errores:** pon la entidad en `<Amt>&x;</Amt>` → `Monto inválido en la línea 1: 'FLAG{...}'`.
 6. Lee también `/app/config/application.yml` (credenciales) y `/app/keys/partner-2023.key` (sirve para el reto JWT kid).
 
 </details>

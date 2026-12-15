@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transferencias | Banco Candela</title><link rel="stylesheet" href="/css/banca.css"></head>
+<body><main>
+<h1>Transferencias</h1><p class="lead">Envía dinero a cuentas Candela y de otros bancos.</p>
+<div class="tabs" id="tabs">
+  <button data-t="transferir" class="on">A otra cuenta</button><button data-t="inmediata">Transferencia inmediata</button>
+  <button data-t="preaprobadas">Operaciones pre-aprobadas</button><button data-t="autorizacion">Con autorización</button>
+  <button data-t="beneficiarios">Beneficiarios</button><button data-t="masivos">Pagos masivos</button>
+</div>
+<div class="grid-2">
+<div class="card">
+  <section class="tab on" id="t-transferir"><h3>Transferir a otra cuenta</h3>
+    <div class="row"><div><label>Cuenta de origen</label><select id="from"></select></div><div><label>Cuenta de destino</label><input id="to" placeholder="CA-0000"></div></div>
+    <div class="row"><div><label>Monto (S/)</label><input id="amt" type="number" min="1" placeholder="0.00"></div><div><label>Concepto</label><input id="memo" placeholder="Ej. Pago alquiler"></div></div>
+    <button id="send">Transferir</button>
+    <p class="secure-note">🔒 Operación protegida con cifrado de extremo a extremo · Máximo S/ 5,000 por operación</p>
+    <div id="sendOut"></div></section>
+
+  <section class="tab" id="t-inmediata"><h3>Transferencia inmediata</h3><p class="small muted">Se abona al instante. Disponible hasta S/ 1,000 por operación.</p>
+    <div class="row"><div><label>Cuenta de destino</label><input id="qto" placeholder="CA-0000"></div><div><label>Monto (S/)</label><input id="qamt" placeholder="0.00"></div></div>
+    <button id="qsend">Enviar ahora</button><div id="qOut"></div></section>
+
+  <section class="tab" id="t-preaprobadas"><h3>Operaciones pre-aprobadas</h3><p class="small muted">Genera una orden pre-aprobada (hasta S/ 500) y confírmala cuando quieras desde cualquier canal.</p>
+    <div class="row"><div><label>Cuenta de destino</label><input id="tto" placeholder="CA-0000"></div><div><label>Monto (S/ 1 a 500)</label><input id="tamt" type="number" min="1" max="500"></div></div>
+    <button id="tnew" class="secondary">Generar orden</button>
+    <label>Código de la orden</label><textarea id="ticket" style="min-height:70px" placeholder="Pega aquí el código de tu orden"></textarea>
+    <button id="tconf">Confirmar orden</button><div id="tOut"></div></section>
+
+  <section class="tab" id="t-autorizacion"><h3>Transferencia con autorización</h3><p class="small muted">Para montos de hasta S/ 1,000 que requieren un código de autorización.</p>
+    <div class="row"><div><label>Cuenta de destino</label><input id="ato" placeholder="CA-0000"></div><div><label>Monto (S/)</label><input id="aamt" type="number"></div></div>
+    <button id="apr" class="secondary">Solicitar autorización</button>
+    <label>Código de autorización</label><textarea id="aprTok" style="min-height:70px"></textarea>
+    <button id="aprUse">Transferir con autorización</button><div id="aOut"></div></section>
+
+  <section class="tab" id="t-beneficiarios"><h3>Beneficiarios de otros bancos</h3><p class="small muted">Registra cuentas de otros bancos para transferirles más rápido.</p>
+    <div class="row"><div><label>Número de cuenta (CCI)</label><input id="bacc" placeholder="20 dígitos"></div><div><label>Banco</label><select id="bcode"><option value="002">Banco Andino (002)</option><option value="011">Caja Sur (011)</option></select></div></div>
+    <button id="addb">Agregar beneficiario</button><div id="bOut"></div></section>
+
+  <section class="tab" id="t-masivos"><h3>Pagos masivos (empresas)</h3><p class="small muted">Carga un archivo de pagos en formato ISO 20022 <code>pain.001</code> (XML). Primero verás una vista previa.</p>
+    <label>Archivo XML</label><input type="file" id="xmlFile" accept=".xml,text/xml">
+    <p class="small"><a href="#" id="plantilla">Descargar plantilla de ejemplo</a></p>
+    <button id="imp">Ver vista previa</button><div id="xmlOut"></div></section>
+</div>
+<div class="card"><h3>Consejos de seguridad</h3>
+  <ul class="small muted" style="padding-left:18px"><li>Verifica siempre el número de cuenta de destino.</li><li>Banco Candela nunca te pedirá tu clave ni códigos por teléfono.</li><li>Las transferencias inmediatas no se pueden revertir.</li></ul>
+  <h3 style="margin-top:20px">Tus límites</h3><dl class="kv" id="lim"></dl></div>
+</div>
+</main>
+<script src="/js/app.bundle.min.js"></script>
+<script>
+const { api, toast, money, esc, $ } = window.Candela;
+const ok = (el, html) => { $(el).innerHTML = `<div class="alert ok">${html}</div>`; };
+const bad = (el, e) => { $(el).innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; };
+const tab = (t) => { document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('on', s.id === 't-' + t)); };
+document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => { tab(b.dataset.t); history.replaceState(null, '', '#' + b.dataset.t); });
+if (location.hash) tab(location.hash.slice(1));
+if (Candela.requireLogin()) (async () => {
+  const me = await api('/api/v1/users/me');
+  const accs = await api('/api/v1/accounts');
+  $('#from').innerHTML = accs.map((a) => `<option value="${a.number}">${a.number} · ${esc(a.type)} · ${money(a.balance)}</option>`).join('');
+  $('#lim').innerHTML = `<dt>Límite diario</dt><dd>${money(me.dailyTransferLimit)}</dd><dt>Por operación</dt><dd>${money(5000)}</dd><dt>Inmediatas</dt><dd>${money(1000)}</dd>`;
+})();
+$('#send').onclick = async () => { try { const r = await Candela.secureTransfer($('#from').value, $('#to').value.trim(), $('#amt').value, $('#memo').value); ok('#sendOut', `Transferencia realizada. Operación <b>${esc(r.operation || '')}</b><br>Nuevo saldo: <b>${money(r.newBalance)}</b>`); } catch (e) { bad('#sendOut', e); } };
+$('#qsend').onclick = async () => {
+  try { const body = `{"fromAccount":"${$('#from').value}","toAccount":"${$('#qto').value.trim()}","amount":"${$('#qamt').value}","memo":"Inmediata"}`;
+    const r = await api('/api/v1/transfers/quick', { method: 'POST', body, raw: true, headers: { 'Content-Type': 'application/json' } }); ok('#qOut', `Se enviaron <b>${money(r.amount)}</b> a ${esc(r.to || $('#qto').value)}`); } catch (e) { bad('#qOut', e); } };
+$('#tnew').onclick = async () => { try { const r = await api('/api/secure/tickets', { method: 'POST', body: { toAccount: $('#tto').value.trim(), amount: Number($('#tamt').value) } }); $('#ticket').value = r.ticket; ok('#tOut', `Orden pre-aprobada por <b>${money(r.approvedAmount)}</b>. Confírmala cuando quieras.`); } catch (e) { bad('#tOut', e); } };
+$('#tconf').onclick = async () => { try { const r = await api('/api/secure/tickets/confirm', { method: 'POST', body: { ticket: $('#ticket').value.trim() } }); ok('#tOut', `Orden confirmada: <b>${money(r.amount)}</b>`); } catch (e) { bad('#tOut', e); } };
+$('#apr').onclick = async () => { try { const r = await api('/api/v1/transfers/approval-token', { method: 'POST', body: { toAccount: $('#ato').value.trim(), amount: Number($('#aamt').value) } }); $('#aprTok').value = r.approvalToken; ok('#aOut', 'Autorización generada. Úsala en los próximos minutos.'); } catch (e) { bad('#aOut', e); } };
+$('#aprUse').onclick = async () => { try { const r = await api('/api/v1/transfers/approved', { method: 'POST', body: { approvalToken: $('#aprTok').value.trim() } }); ok('#aOut', `Se transfirieron <b>${money(r.amount)}</b>`); } catch (e) { bad('#aOut', e); } };
+$('#addb').onclick = async () => { try { const r = await api('/api/v1/beneficiaries', { method: 'POST', body: { accountNumber: $('#bacc').value.trim(), bankCode: $('#bcode').value } }); const b = r.beneficiary || r; ok('#bOut', `Beneficiario registrado: <b>${esc(b.accountNumber)}</b> · ${esc(b.bankName || b.name || '')}`); } catch (e) { bad('#bOut', e); } };
+const PLANTILLA = `<?xml version="1.0" encoding="UTF-8"?>
+<Document>
+  <CstmrCdtTrfInitn>
+    <GrpHdr><MsgId>EMPRESA-PAGOS-001</MsgId></GrpHdr>
+    <PmtInf>
+      <CdtTrfTxInf><Amt>150.00</Amt><Cdtr><Nm>Mateo Quispe</Nm></Cdtr><CdtrAcct>CA-1004</CdtrAcct><RmtInf>Proveedor</RmtInf></CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>`;
+$('#plantilla').onclick = (e) => { e.preventDefault(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([PLANTILLA], { type: 'application/xml' })); a.download = 'pagos-pain001.xml'; a.click(); };
+$('#imp').onclick = async () => {
+  try {
+    const f = $('#xmlFile').files[0]; const xml = f ? await f.text() : PLANTILLA;
+    const r = await api('/api/v1/transfers/bulk-import', { method: 'POST', raw: true, body: xml, headers: { 'Content-Type': 'application/xml' } });
+    const items = r.preview || [];
+    $('#xmlOut').innerHTML = `<div class="alert info">Vista previa del lote <b>${esc(r.msgId || '')}</b> (no se ha debitado nada)</div><table><tr><th>Beneficiario</th><th>Cuenta</th><th>Concepto</th><th style="text-align:right">Monto</th></tr>${items.map((x) => `<tr><td>${esc(x.beneficiary)}</td><td>${esc(x.account)}</td><td>${esc(x.reference || '')}</td><td class="amount">${money(x.amount)}</td></tr>`).join('')}</table>`;
+  } catch (e) { bad('#xmlOut', e); }
+};
+</script></body></html>

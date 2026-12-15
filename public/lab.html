@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candela Lab | Laboratorio AppSec</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main>
+<section class="hero"><h1>🧪 <span>Candela</span> Lab</h1>
+  <p class="muted">Laboratorio de pentesting AppSec sobre <b>Banco Candela</b>, una banca por internet con cifrado híbrido, JWE, OAuth 2.0 con MFA, KYC con prueba de vida y asistente con IA. Cada funcionalidad esconde vulnerabilidades realistas; la banca se ve y se comporta como una real, y todo lo del laboratorio (retos, guías, checklist) vive aquí.</p>
+  <p class="warn small">⚠️ Aplicación deliberadamente vulnerable (incluye ejecución remota de código). Úsala solo en local o en un entorno privado protegido con <code>LAB_KEY</code>.</p></section>
+<div class="grid">
+  <div class="card"><h2>Cómo empezar</h2>
+    <ol class="small">
+      <li>Abre la banca: <a href="/" target="_blank">Banco Candela ↗</a> e ingresa con <code>pentester</code> / <code>Pentester123!</code>.</li>
+      <li>Configura el proxy de Burp y navega todas las funciones.</li>
+      <li>Deja <b>esta pestaña abierta</b>: cuando explotes algo (desde la banca, Burp, curl o AppSecSweep) aparecerá aquí la flag <code>FLAG{...}</code>.</li>
+      <li>Atascado: pistas en <a href="/scoreboard.html">Retos</a>; solución paso a paso en <a href="/guide.html">Guías</a>.</li>
+    </ol>
+    <h3>Usuarios</h3>
+    <table class="small"><tr><th>Usuario</th><th>Rol</th><th>Cuenta</th></tr>
+      <tr><td><code>pentester</code> / <code>Pentester123!</code></td><td>Tú (cliente, MFA activado)</td><td>CA-1003</td></tr>
+      <tr><td><code>valentina</code></td><td>Víctima VIP (clave desconocida)</td><td>CA-1002 · tarjeta 501</td></tr>
+      <tr><td><code>mateo</code></td><td>Víctima</td><td>CA-1004</td></tr>
+      <tr><td><code>admin</code></td><td>Administrador</td><td>CA-1001</td></tr>
+      <tr><td colspan="2">12 clientes más con nombres aleatorios</td><td>CA-1005 a CA-1016</td></tr></table>
+    <h3>Progreso <span class="badge" id="prog">…</span></h3>
+    <button class="secondary" id="reset">Reiniciar datos (saldos, usuarios)</button> <button class="secondary" id="resetAll">Reinicio total (incluye progreso)</button></div>
+  <div class="card"><h2>Mapa de módulos</h2><table class="small" id="map"></table></div>
+</div>
+<div class="card" style="margin-top:18px"><h2>Simulaciones</h2>
+  <p class="small muted">Acciones de "otros usuarios" que necesitan algunos retos. Requieren que hayas iniciado sesión en la banca en este mismo navegador.</p>
+  <button id="victim">Valentina pide a CandelaBot: "resume mis últimos movimientos"</button>
+  <pre id="victimOut" class="small" hidden></pre></div>
+</main>
+<script src="/js/lab.js"></script>
+<script>
+const { api, toast, esc, $ } = window.Lab;
+const MAP = [
+  ['hybrid', 'Cifrado híbrido (x-key/x-iv, JWE, gatekeeper)', 'Transferencias → A otra cuenta · Inicio → Ver mis datos / Estado de cuenta · Operaciones pre-aprobadas · /api/gk/v3'],
+  ['api', 'OWASP API Top 10', 'Inicio (detalle de cuenta, movimientos, invita y gana) · Mi perfil · Beneficiarios · /api/v0 · /api/docs'],
+  ['jwt', 'JWT / JWE avanzados', 'Token de sesión · /.well-known/jwks.json · Mi perfil → Foto · Transferencias → Con autorización'],
+  ['ssti', 'SSTI', 'Mi perfil → Mensaje de tu alerta de saldo'],
+  ['xxe', 'XXE', 'Transferencias → Pagos masivos'],
+  ['oauth', 'OAuth 2.0 (MFA bypass, Code Injection)', 'Login → Ingresar con Candela ID'],
+  ['js', 'Secretos en JS compilado', '/js/app.bundle.min.js(.map)'],
+  ['ratelimit', 'Rate limit y race conditions', 'Login → ¿Olvidaste tu clave? · Inicio → Promociones'],
+  ['graphql', 'GraphQL', '/graphql (consola interna en /graphiql.html)'],
+  ['reverse', 'Ingeniería inversa de payloads', 'Pagos programados (/js/vendor.sec.min.js)'],
+  ['json', 'Interoperabilidad JSON', 'Transferencias → Transferencia inmediata'],
+  ['massassign', 'Mass Assignment / Prototype Pollution', 'Login → Abre tu cuenta · Mi perfil (datos y alertas)'],
+  ['deser', 'Deserialización insegura', 'Mi perfil → Apariencia (cookie candela_prefs)'],
+  ['llm', 'LLM / Prompt Injection', 'Asistente virtual · Simulaciones (abajo)'],
+  ['liveness', 'Bypass de liveness', 'Verificación de identidad'],
+];
+$('#map').innerHTML = '<tr><th>Módulo</th><th>Dónde está en la banca</th><th></th></tr>' + MAP.map(([id, t, w]) => `<tr><td><b>${t}</b></td><td class="muted">${w}</td><td><a href="/guide.html?m=${id}">guía</a></td></tr>`).join('');
+document.addEventListener('lab:progress', (e) => { const l = e.detail; $('#prog').textContent = `${l.filter((c) => c.solved).length}/${l.length} resueltos`; });
+$('#victim').onclick = async () => {
+  try { const r = await api('/api/assistant/simulate-victim', { method: 'POST' }); $('#victimOut').hidden = false; $('#victimOut').textContent = `(Valentina) ${r.message}\n\nCandelaBot: ${r.reply}\n\nHerramientas: ${JSON.stringify(r.toolCalls, null, 2)}`; }
+  catch (e) { toast(e.status === 401 ? 'Inicia sesión en la banca primero' : e.message, 'error'); }
+};
+$('#reset').onclick = async () => { await api('/api/lab/reset', { method: 'POST', body: {} }); toast('Datos reiniciados'); };
+$('#resetAll').onclick = async () => { if (confirm('¿Borrar también el progreso de retos?')) { await api('/api/lab/reset', { method: 'POST', body: { scores: true } }); localStorage.removeItem('candela_notified'); toast('Laboratorio reiniciado'); Lab.watch(); } };
+</script></body></html>

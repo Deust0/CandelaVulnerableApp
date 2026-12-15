@@ -41,7 +41,7 @@ if (process.env.LAB_KEY) {
   const gate = crypto.createHmac('sha256', process.env.LAB_KEY).update('candela-gate').digest('hex');
   const loop = (r) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(r.socket.remoteAddress);
   app.get('/lab-login', (req, res) => {
-    if (req.query.key !== process.env.LAB_KEY) return res.status(401).type('html').send('<form><h3>Candela App - acceso al laboratorio</h3><input name="key" type="password" placeholder="LAB_KEY"><button>Entrar</button></form>');
+    if (req.query.key !== process.env.LAB_KEY) return res.status(401).type('html').send('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acceso restringido</title><body style="font-family:system-ui;display:grid;place-items:center;height:90vh;background:#f4f6fa"><form style="background:#fff;padding:28px;border-radius:12px;box-shadow:0 4px 20px #0001"><h3 style="margin-top:0">Acceso restringido</h3><input name="key" type="password" placeholder="Clave de acceso" style="padding:9px;width:220px"> <button style="padding:9px 14px">Entrar</button></form></body>');
     res.cookie('candela_lab', gate, { httpOnly: true, sameSite: 'lax', secure: req.secure || req.headers['x-forwarded-proto'] === 'https', maxAge: 7 * 864e5 });
     res.redirect('/');
   });
@@ -79,6 +79,7 @@ app.post('/api/lab/submit', (req, res) => {
   if (!c) return res.status(400).json({ ok: false, error: 'Flag incorrecta' });
   res.json({ ok: true, challenge: c.id, title: c.title });
 });
+app.get('/lab', (req, res) => res.redirect('/lab.html'));
 app.post('/api/lab/reset', (req, res) => {
   store.reset();
   for (const k of Object.keys(Object.prototype)) delete Object.prototype[k]; // limpia prototype pollution
@@ -139,7 +140,7 @@ if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`\n🕯️  Candela App escuchando en http://localhost:${PORT}`);
     console.log('   Usuario de laboratorio: pentester / Pentester123!');
-    console.log('   Scoreboard: /scoreboard.html   Guías: /guide.html\n');
+    console.log('   Banca: /   Laboratorio (retos, guías, flags): /lab.html\n');
   });
 }
 module.exports = app;

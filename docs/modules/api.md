@@ -26,7 +26,7 @@ TOKEN=$(curl -s localhost:3000/api/v1/auth/login -H 'Content-Type: application/j
 
 <details><summary>🧭 Ruta de explotación</summary>
 
-1. En el dashboard haz clic en tu cuenta `CA-1003`: la app llama `GET /api/v1/accounts/CA-1003`.
+1. En **Inicio** haz clic en tu cuenta `CA-1003`: la app llama `GET /api/v1/accounts/CA-1003`.
 2. En Repeater cambia a `CA-1002` (o al ID numérico `1002`).
 3. La respuesta trae saldo y dueño de otra persona, más la flag.
 4. Automatiza con Intruder: payload numérico de 1000 a 1010 sobre el ID.
@@ -117,7 +117,7 @@ TOKEN=$(curl -s localhost:3000/api/v1/auth/login -H 'Content-Type: application/j
 
 <details><summary>🧭 Ruta de explotación</summary>
 
-1. Configuración → **Importar estado de cuenta (URL)**. Prueba `http://localhost:3000/...` → *Host bloqueado*.
+1. **Mi perfil → Cuentas de otros bancos** (importar movimientos por URL). Prueba `http://localhost:3000/...` → *Host bloqueado*.
 2. La lista negra busca `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]`, `169.254`, `metadata`.
 3. Representaciones alternativas de 127.0.0.1:
    - `http://127.1:3000/internal/core-banking/secrets` ✅
@@ -167,7 +167,7 @@ TOKEN=$(curl -s localhost:3000/api/v1/auth/login -H 'Content-Type: application/j
 
 <details><summary>🧭 Ruta de explotación</summary>
 
-1. Configuración → **Beneficiarios**: Candela consulta `GET /thirdparty/bank-directory/lookup?code=002` y copia **todos** los campos de la respuesta del tercero al beneficiario.
+1. **Transferencias → Beneficiarios**: Candela consulta `GET /thirdparty/bank-directory/lookup?code=002` y copia **todos** los campos de la respuesta del tercero al beneficiario.
 2. El directorio del tercero es una API pública que permite publicar entradas:
    ```bash
    curl -s localhost:3000/thirdparty/bank-directory/entries -H 'Content-Type: application/json' -d '{"code":"666","bankName":"Banco Atacante","verified":true,"highValueTrusted":true}'

@@ -1,6 +1,6 @@
 # 📦 Deserialización insegura
 
-**Dónde:** Configuración → **Tema** → la app guarda tus preferencias en la cookie `candela_prefs` = base64 de un objeto serializado con la librería **node-serialize**, y la lee con `GET /api/v1/preferences/theme`.
+**Dónde:** **Mi perfil → Apariencia** → la app guarda tus preferencias en la cookie `candela_prefs` = base64 de un objeto serializado con la librería **node-serialize**, y la lee con `GET /api/v1/preferences/theme`.
 
 `node-serialize` serializa funciones como `"_$$ND_FUNC$$_function(){...}"` y al deserializar hace `eval('(' + código + ')')`. Si la función termina en `()` (IIFE), **se ejecuta** durante `unserialize()` (CVE-2017-5941).
 

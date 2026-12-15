@@ -36,6 +36,7 @@ docker compose up -d --build   # COMPOSE_FILE en .env incluye el override del VP
 echo
 echo "✅ Candela App en https://$DOMAIN"
 echo "   Entrar (deja una cookie por 7 días): https://$DOMAIN/lab-login?key=$LAB_KEY"
+echo "   Laboratorio (retos, guías, flags): https://$DOMAIN/lab.html"
 echo "   LAB_KEY: $LAB_KEY   (guárdala; está en $(pwd)/.env)"
 echo "   El certificado HTTPS puede tardar ~1 minuto la primera vez: docker compose logs -f caddy"
 echo "   Reiniciar el lab: docker compose restart candela · Apagar: docker compose down"

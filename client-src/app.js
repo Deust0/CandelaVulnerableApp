@@ -39,7 +39,6 @@ export async function api(path, { method = 'GET', body, headers = {}, raw = fals
   const r = await fetch(path, { method, headers: h, body: body === undefined ? undefined : raw ? body : JSON.stringify(body), credentials: 'include' });
   const ct = r.headers.get('content-type') || '';
   const data = ct.includes('json') ? await r.json() : await r.text();
-  if (data && data.flag) setTimeout(watchSolved, 300);
   if (!r.ok) throw Object.assign(new Error((data && data.error) || r.statusText), { data, status: r.status });
   return data;
 }
@@ -52,24 +51,44 @@ export function toast(msg, kind = 'info') {
   t.className = 'toast ' + kind;
   t.textContent = msg;
   box.appendChild(t);
-  setTimeout(() => t.remove(), kind === 'flag' ? 15000 : 5000);
+  setTimeout(() => t.remove(), 6000);
 }
 export const $ = (s, el = document) => el.querySelector(s);
 export const money = (n) => 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+const MENU = [
+  ['/dashboard.html', 'Inicio'], ['/transferencias.html', 'Transferencias'], ['/transfer-v2.html', 'Pagos programados'],
+  ['/assistant.html', 'Asistente virtual'], ['/kyc.html', 'Validar identidad'], ['/settings.html', 'Mi perfil'],
+];
 function nav() {
-  const links = [
-    ['/dashboard.html', 'Mis cuentas'], ['/transfer-v2.html', 'Programadas'], ['/assistant.html', 'CandelaBot'], ['/kyc.html', 'Verificación'],
-    ['/settings.html', 'Configuración'], ['/graphiql.html', 'GraphQL'], ['/scoreboard.html', '🏁 Retos'], ['/guide.html', '📘 Guías'], ['/docs.html?d=checklist', '✅ Checklist'], ['/appsecsweep.html', '🧪 AppSecSweep'],
-  ];
+  if (document.body.dataset.layout === 'public') return;
   const el = document.createElement('header');
-  el.className = 'topbar';
-  el.innerHTML = `<a class="brand" href="/">🕯️ <b>Candela</b> App</a><nav>${links.map(([h, t]) => `<a href="${h}" ${location.pathname === h ? 'class="active"' : ''}>${t}</a>`).join('')}</nav>
-    <span class="who">${auth.token ? `<a href="#" id="logout">Salir</a>` : '<a href="/">Ingresar</a>'}</span>`;
+  el.className = 'bk-top';
+  el.innerHTML = `<div class="bk-wrap"><a class="bk-logo" href="/dashboard.html"><span class="mark">●</span>Candela <small>Banca por Internet</small></a>
+    <nav class="bk-nav">${MENU.map(([h, t]) => `<a href="${h}" ${location.pathname === h ? 'class="active"' : ''}>${t}</a>`).join('')}<span id="staffLink"></span></nav>
+    <div class="bk-user"><span class="avatar" id="ini">·</span><span id="uname"></span><a href="#" id="logout">Salir</a></div></div>`;
   document.body.prepend(el);
-  const lo = $('#logout');
-  if (lo) lo.onclick = (e) => { e.preventDefault(); auth.clear(); location.href = '/'; };
+  $('#logout').onclick = (e) => { e.preventDefault(); auth.clear(); location.href = '/'; };
+  const foot = document.createElement('footer');
+  foot.className = 'bk-foot';
+  foot.innerHTML = `<div class="bk-wrap"><span>© ${new Date().getFullYear()} Banco Candela S.A. · Banca por Internet · Atención 24 h: (01) 311-0000</span>
+    <span><a href="#">Seguridad</a><a href="#">Privacidad</a><a href="#">Términos y condiciones</a><a href="#">Tarifario</a></span></div>`;
+  document.body.appendChild(foot);
+  if (auth.token) {
+    api(ENV.apiBase + '/users/me').then((me) => {
+      $('#uname').textContent = me.fullName.split(' ').slice(0, 2).join(' ');
+      $('#ini').textContent = me.fullName.split(' ').map((x) => x[0]).slice(0, 2).join('');
+      // Panel interno: solo personal de la agencia/backoffice (isStaff)
+      if (me.isStaff) $('#staffLink').innerHTML = '<a href="#" id="staff">Panel interno</a>';
+      const st = $('#staff');
+      if (st) st.onclick = async (e) => { e.preventDefault(); const r = await staffDashboard(); toast(r.message || 'OK', 'ok'); };
+    }).catch(() => {});
+  }
+}
+
+export function staffDashboard() {
+  return api(ENV.apiBase + '/staff/dashboard');
 }
 
 export function requireLogin() {
@@ -119,48 +138,7 @@ async function featureFlags() {
 }
 
 // Expuesto para las páginas
-window.Candela = { api, auth, login, toast, money, esc, $, requireLogin, secureTransfer, secureProfile, getSecure, jweStatement, partnerDemoToken, ENV: { name: ENV.name } };
+window.Candela = { api, auth, login, toast, money, esc, $, requireLogin, staffDashboard, secureTransfer, secureProfile, getSecure, jweStatement, partnerDemoToken, ENV: { name: ENV.name } };
 if (new URLSearchParams(location.search).get('debug') === '1') window.Candela._debug = { featureFlags, ENV };
 
-// ----------------------------------------------------------------------------------- Aviso de retos resueltos
-// Consulta el scoreboard cada pocos segundos: si explotas algo desde Burp/curl, el navegador también te avisa.
-const NOTIFIED = 'candela_notified';
-let watching = false;
-async function watchSolved() {
-  if (watching) return;
-  watching = true;
-  try {
-    const r = await fetch('/api/lab/challenges', { credentials: 'include' });
-    if (!r.ok) return;
-    const list = await r.json();
-    const seen = JSON.parse(localStorage.getItem(NOTIFIED) || 'null');
-    const now = {};
-    list.filter((c) => c.solved).forEach((c) => (now[c.id] = c.solvedAt));
-    if (seen) for (const c of list) if (c.solved && seen[c.id] !== c.solvedAt) solvedToast(c, list);
-    localStorage.setItem(NOTIFIED, JSON.stringify(now));
-    const done = Object.keys(now).length;
-    const a = document.querySelector('header.topbar a[href="/scoreboard.html"]');
-    if (a) a.textContent = `🏁 Retos ${done}/${list.length}`;
-  } catch { /* lab apagado o sin LAB_KEY */ } finally { watching = false; }
-}
-function solvedToast(c, list) {
-  let box = document.getElementById('toasts');
-  if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
-  const t = document.createElement('div');
-  t.className = 'toast flag solved';
-  const done = list.filter((x) => x.solved).length;
-  t.innerHTML = `<button class="x" title="Cerrar">✕</button><div class="t1">🚩 ¡Vulnerabilidad explotada!</div>
-    <div class="t2">${esc(c.title)}</div><code>${esc(c.flag || '')}</code>
-    <div class="t3"><button class="cp">Copiar flag</button> <a href="/guide.html?m=${esc(c.module)}#${esc(c.id)}">Ver explicación y remediación</a> · <a href="/scoreboard.html">Retos ${done}/${list.length}</a></div>`;
-  t.querySelector('.x').onclick = () => t.remove();
-  t.querySelector('.cp').onclick = (e) => { navigator.clipboard && navigator.clipboard.writeText(c.flag || ''); e.target.textContent = 'Copiada ✓'; };
-  box.appendChild(t);
-  setTimeout(() => t.remove(), 60000);
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  nav();
-  watchSolved();
-  setInterval(() => { if (!document.hidden) watchSolved(); }, 4000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) watchSolved(); });
-});
+document.addEventListener('DOMContentLoaded', nav);

@@ -1,49 +1,58 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Configuración - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<title>Mi perfil | Banco Candela</title><link rel="stylesheet" href="/css/banca.css"></head>
 <body><main>
-<h1>Configuración</h1>
+<h1>Mi perfil</h1><p class="lead">Administra tus datos, alertas y preferencias.</p>
 <div class="grid">
-  <div class="card"><h3>👤 Perfil</h3><label>Nombre completo</label><input id="fn"><label>Teléfono</label><input id="ph"><label>Email</label><input id="em">
-    <button id="save">Guardar</button><pre id="profOut" class="small"></pre></div>
-  <div class="card"><h3>🔔 Plantilla de notificación</h3><p class="muted small">Personaliza el SMS de saldo. Variables: <code>{{ name }}</code>, <code>{{ balance }}</code>, <code>{{ bank.name }}</code></p>
-    <textarea id="tpl">Hola {{ name }}, tu saldo en {{ bank.name }} es S/ {{ balance }}.</textarea><button id="prev">Vista previa</button><pre id="tplOut"></pre></div>
-  <div class="card"><h3>🎨 Tema y preferencias</h3><label>Tema</label><select id="theme"><option>claro</option><option>oscuro</option><option>candela</option></select>
-    <button id="saveTheme" class="secondary">Guardar tema (cookie)</button> <button id="loadTheme" class="secondary">Leer tema</button>
-    <label>Preferencias avanzadas (JSON, se combinan con las actuales)</label><textarea id="prefs">{"notifications":{"sms":true,"email":false}}</textarea>
-    <button id="savePrefs" class="secondary">Guardar preferencias</button> <button id="staff" class="secondary">Panel staff</button><pre id="prefOut" class="small"></pre></div>
-  <div class="card"><h3>📤 Importación masiva (ISO 20022 pain.001 XML)</h3>
-    <textarea id="xml" style="min-height:220px"><?xml version="1.0" encoding="UTF-8"?>
-<Document>
-  <CstmrCdtTrfInitn>
-    <GrpHdr><MsgId>CANDELA-BULK-001</MsgId></GrpHdr>
-    <PmtInf>
-      <CdtTrfTxInf><Amt>150.00</Amt><Cdtr><Nm>Mateo Quispe</Nm></Cdtr><CdtrAcct>CA-1004</CdtrAcct><RmtInf>Proveedor</RmtInf></CdtTrfTxInf>
-    </PmtInf>
-  </CstmrCdtTrfInitn>
-</Document></textarea><button id="imp">Previsualizar importación</button><pre id="xmlOut" class="small"></pre></div>
-  <div class="card"><h3>🌐 Importar estado de cuenta de otro banco (URL)</h3><input id="url" value="https://example.com/statement.csv"><button id="fetch" class="secondary">Importar</button><pre id="urlOut" class="small"></pre>
-    <h3>🏦 Beneficiarios de otros bancos</h3><label>Cuenta</label><input id="bacc" value="00211234567890"><label>Código de banco</label><input id="bcode" value="002"><button id="addb" class="secondary">Agregar</button><pre id="bOut" class="small"></pre></div>
-  <div class="card"><h3>🖼️ Avatar</h3><input type="file" id="avatar"><button id="up" class="secondary">Subir</button><pre id="upOut" class="small"></pre></div>
+  <div class="card"><h3>Datos personales</h3>
+    <div style="display:flex;gap:14px;align-items:center"><img id="avImg" alt="" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 fill=%27%23e3ebf3%27/%3E%3Ccircle cx=%2732%27 cy=%2725%27 r=%2711%27 fill=%27%2394a9bd%27/%3E%3Cpath d=%27M12 58c2-12 11-17 20-17s18 5 20 17z%27 fill=%27%2394a9bd%27/%3E%3C/svg%3E" style="flex:none;width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--soft)"><div>
+      <label style="margin-top:0">Foto de perfil</label><input type="file" id="avatar" accept="image/*"><button id="up" class="secondary" style="margin-top:8px">Subir foto</button></div></div>
+    <label>Nombre completo</label><input id="fn"><label>Celular</label><input id="ph"><label>Correo electrónico</label><input id="em">
+    <button id="save">Guardar cambios</button><div id="profOut"></div></div>
+
+  <div class="card"><h3>Alertas y notificaciones</h3>
+    <label class="check"><input type="checkbox" id="nSms" checked> Alertas por SMS</label>
+    <label class="check"><input type="checkbox" id="nEmail"> Alertas por correo</label>
+    <label class="check"><input type="checkbox" id="nPush" checked> Notificaciones push</label>
+    <label>Monto mínimo para alertarme (S/)</label><input id="nMin" type="number" value="100">
+    <button id="savePrefs" class="secondary">Guardar preferencias</button><div id="prefOut"></div>
+    <label style="margin-top:22px">Mensaje de tu alerta de saldo</label>
+    <p class="small muted" style="margin:0 0 6px">Puedes usar <code>{{ name }}</code>, <code>{{ balance }}</code> y <code>{{ bank.name }}</code>.</p>
+    <textarea id="tpl" style="min-height:70px">Hola {{ name }}, tu saldo en {{ bank.name }} es S/ {{ balance }}.</textarea>
+    <button id="prev" class="secondary">Ver cómo se verá</button><div id="tplOut"></div></div>
+
+  <div class="card"><h3>Apariencia</h3>
+    <div class="row"><div><label>Tema</label><select id="theme"><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="candela">Candela</option></select></div>
+      <div><label>Idioma</label><select id="lang"><option value="es">Español</option><option value="en">English</option><option value="qu">Runasimi</option></select></div></div>
+    <button id="saveTheme" class="secondary">Guardar</button><div id="themeOut"></div>
+
+    <h3 style="margin-top:26px">Cuentas de otros bancos</h3>
+    <p class="small muted" style="margin-top:0">Importa los movimientos de tu otro banco con el enlace de descarga de tu estado de cuenta (Open Banking).</p>
+    <input id="url" placeholder="https://mibanco.example/estado-de-cuenta.csv"><button id="fetch" class="secondary">Importar movimientos</button><div id="urlOut"></div></div>
 </div></main>
 <script src="/js/app.bundle.min.js"></script>
 <script>
-const { api, toast, $ } = window.Candela;
-const show = (el, o) => $(el).textContent = typeof o === 'string' ? o : JSON.stringify(o, null, 2);
-const run = (fn) => async () => { try { await fn(); } catch (e) { toast(e.message, 'error'); if (e.data) console.log(e.data); } };
-if (Candela.requireLogin()) api('/api/v1/users/me').then((me) => { $('#fn').value = me.fullName; $('#ph').value = me.phone; $('#em').value = me.email; });
-$('#save').onclick = run(async () => show('#profOut', await api('/api/v1/users/me', { method: 'PATCH', body: { fullName: $('#fn').value, phone: $('#ph').value, email: $('#em').value } })));
-$('#prev').onclick = run(async () => show('#tplOut', (await api('/api/v1/notifications/template', { method: 'POST', body: { template: $('#tpl').value } })).preview));
-$('#saveTheme').onclick = run(async () => { await api('/api/v1/preferences/theme', { method: 'POST', body: { theme: $('#theme').value, lang: 'es' } }); toast('Tema guardado en cookie candela_prefs'); });
-$('#loadTheme').onclick = run(async () => show('#prefOut', await api('/api/v1/preferences/theme')));
-$('#savePrefs').onclick = run(async () => show('#prefOut', await api('/api/v1/users/me/preferences', { method: 'POST', body: JSON.parse($('#prefs').value) })));
-$('#staff').onclick = run(async () => show('#prefOut', await api('/api/v1/staff/dashboard')));
-$('#imp').onclick = run(async () => show('#xmlOut', await api('/api/v1/transfers/bulk-import', { method: 'POST', raw: true, body: $('#xml').value, headers: { 'Content-Type': 'application/xml' } })));
-$('#fetch').onclick = run(async () => show('#urlOut', await api('/api/v1/statements/import', { method: 'POST', body: { url: $('#url').value } })));
-$('#addb').onclick = run(async () => show('#bOut', await api('/api/v1/beneficiaries', { method: 'POST', body: { accountNumber: $('#bacc').value, bankCode: $('#bcode').value } })));
-$('#up').onclick = run(async () => {
-  const f = $('#avatar').files[0]; if (!f) return toast('Elige un archivo');
+const { api, toast, esc, $ } = window.Candela;
+const ok = (el, html) => { $(el).innerHTML = `<div class="alert ok">${html}</div>`; };
+const run = (el, fn) => async () => { try { await fn(); } catch (e) { $(el).innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; } };
+if (Candela.requireLogin()) {
+  api('/api/v1/users/me').then((me) => {
+    $('#fn').value = me.fullName; $('#ph').value = me.phone; $('#em').value = me.email;
+    if (me.avatarUrl) $('#avImg').src = me.avatarUrl;
+    const n = (me.preferences || {}).notifications || {};
+    if ('sms' in n) $('#nSms').checked = !!n.sms; if ('email' in n) $('#nEmail').checked = !!n.email; if ('push' in n) $('#nPush').checked = !!n.push; if (n.minAmount) $('#nMin').value = n.minAmount;
+  });
+  api('/api/v1/preferences/theme').then((t) => { if (t.theme) $('#theme').value = t.theme; if (t.lang) $('#lang').value = t.lang; }).catch(() => {});
+}
+$('#save').onclick = run('#profOut', async () => { await api('/api/v1/users/me', { method: 'PATCH', body: { fullName: $('#fn').value, phone: $('#ph').value, email: $('#em').value } }); ok('#profOut', 'Tus datos se actualizaron correctamente.'); });
+$('#savePrefs').onclick = run('#prefOut', async () => { await api('/api/v1/users/me/preferences', { method: 'POST', body: { notifications: { sms: $('#nSms').checked, email: $('#nEmail').checked, push: $('#nPush').checked, minAmount: Number($('#nMin').value) } } }); ok('#prefOut', 'Preferencias guardadas.'); });
+$('#prev').onclick = run('#tplOut', async () => { const r = await api('/api/v1/notifications/template', { method: 'POST', body: { template: $('#tpl').value } }); $('#tplOut').innerHTML = `<div class="alert info">📱 ${esc(r.preview)}</div>`; });
+$('#saveTheme').onclick = run('#themeOut', async () => { await api('/api/v1/preferences/theme', { method: 'POST', body: { theme: $('#theme').value, lang: $('#lang').value } }); const t = await api('/api/v1/preferences/theme'); ok('#themeOut', `Apariencia guardada (${esc(t.theme)} · ${esc(t.lang)}).`); });
+$('#fetch').onclick = run('#urlOut', async () => { const r = await api('/api/v1/statements/import', { method: 'POST', body: { url: $('#url').value.trim() } }); $('#urlOut').innerHTML = `<div class="alert info">Archivo descargado (HTTP ${r.status}). Vista previa:</div><pre>${esc(r.preview)}</pre>`; });
+$('#up').onclick = run('#profOut', async () => {
+  const f = $('#avatar').files[0]; if (!f) return toast('Elige una imagen');
   const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(f); });
-  show('#upOut', await api('/api/v1/users/me/avatar', { method: 'POST', body: { filename: f.name, contentBase64: b64 } }));
+  const r = await api('/api/v1/users/me/avatar', { method: 'POST', body: { filename: f.name, contentBase64: b64 } });
+  $('#avImg').src = r.url; ok('#profOut', 'Foto actualizada.');
 });
 </script></body></html>
