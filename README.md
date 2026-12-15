@@ -8,7 +8,7 @@
 ```bash
 npm install && npm start        # http://localhost:3000   (o: docker compose up -d --build)
 ```
-Usuario: `pentester / Pentester123!` · Víctimas: `valentina`, `mateo`, `admin`
+Usuario: `pentester / Pentester123!` · Víctimas: `valentina` (CA-1002), `mateo` (CA-1004), `admin` (CA-1001) y 12 clientes más (CA-1005 a CA-1016) con nombres aleatorios, distintos en cada instalación (se derivan de `FLAG_SEED`) y estables al reiniciar el lab
 
 | Página | Qué hay |
 |---|---|

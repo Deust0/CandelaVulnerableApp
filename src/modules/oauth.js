@@ -9,8 +9,8 @@ const keys = require('../lib/keys');
 const { issue } = require('../lib/auth');
 
 const idpUsers = {
-  pentester: { password: 'Pentester123!', mfa: true, name: 'Pentester Candela' },
-  valentina: { password: crypto.randomBytes(9).toString('hex'), mfa: false, name: 'Valentina Rojas' },
+  pentester: { password: 'Pentester123!', mfa: true, get name() { return store.userByName('pentester').fullName; } },
+  valentina: { password: crypto.randomBytes(9).toString('hex'), mfa: false, get name() { return store.userByName('valentina').fullName; } },
 };
 const codes = new Map(); // code -> {username, client_id, redirect_uri, code_challenge, exp, used}
 const tickets = new Map(); // ticket -> {username, created, status}
