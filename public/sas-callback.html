@@ -8,7 +8,6 @@ const q = new URLSearchParams(location.search);
 const st = (t) => $('#st').textContent = t;
 async function post(url, body) { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'include' }); return r.json(); }
 function done(r) {
-  if (r.flag) Candela.toast('🚩 ¡Reto resuelto! ' + r.flag, 'flag');
   Candela.auth.set(r.token); st('¡Bienvenido/a ' + r.user.fullName + '! Redirigiendo...'); setTimeout(() => location.href = '/dashboard.html', r.flag ? 4000 : 1200);
 }
 (async () => {

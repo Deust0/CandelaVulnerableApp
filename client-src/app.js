@@ -39,7 +39,7 @@ export async function api(path, { method = 'GET', body, headers = {}, raw = fals
   const r = await fetch(path, { method, headers: h, body: body === undefined ? undefined : raw ? body : JSON.stringify(body), credentials: 'include' });
   const ct = r.headers.get('content-type') || '';
   const data = ct.includes('json') ? await r.json() : await r.text();
-  if (data && data.flag) toast('🚩 ¡Reto resuelto! ' + data.flag, 'flag');
+  if (data && data.flag) setTimeout(watchSolved, 300);
   if (!r.ok) throw Object.assign(new Error((data && data.error) || r.statusText), { data, status: r.status });
   return data;
 }
@@ -122,4 +122,45 @@ async function featureFlags() {
 window.Candela = { api, auth, login, toast, money, esc, $, requireLogin, secureTransfer, secureProfile, getSecure, jweStatement, partnerDemoToken, ENV: { name: ENV.name } };
 if (new URLSearchParams(location.search).get('debug') === '1') window.Candela._debug = { featureFlags, ENV };
 
-document.addEventListener('DOMContentLoaded', nav);
+// ----------------------------------------------------------------------------------- Aviso de retos resueltos
+// Consulta el scoreboard cada pocos segundos: si explotas algo desde Burp/curl, el navegador también te avisa.
+const NOTIFIED = 'candela_notified';
+let watching = false;
+async function watchSolved() {
+  if (watching) return;
+  watching = true;
+  try {
+    const r = await fetch('/api/lab/challenges', { credentials: 'include' });
+    if (!r.ok) return;
+    const list = await r.json();
+    const seen = JSON.parse(localStorage.getItem(NOTIFIED) || 'null');
+    const now = {};
+    list.filter((c) => c.solved).forEach((c) => (now[c.id] = c.solvedAt));
+    if (seen) for (const c of list) if (c.solved && seen[c.id] !== c.solvedAt) solvedToast(c, list);
+    localStorage.setItem(NOTIFIED, JSON.stringify(now));
+    const done = Object.keys(now).length;
+    const a = document.querySelector('header.topbar a[href="/scoreboard.html"]');
+    if (a) a.textContent = `🏁 Retos ${done}/${list.length}`;
+  } catch { /* lab apagado o sin LAB_KEY */ } finally { watching = false; }
+}
+function solvedToast(c, list) {
+  let box = document.getElementById('toasts');
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  const t = document.createElement('div');
+  t.className = 'toast flag solved';
+  const done = list.filter((x) => x.solved).length;
+  t.innerHTML = `<button class="x" title="Cerrar">✕</button><div class="t1">🚩 ¡Vulnerabilidad explotada!</div>
+    <div class="t2">${esc(c.title)}</div><code>${esc(c.flag || '')}</code>
+    <div class="t3"><button class="cp">Copiar flag</button> <a href="/guide.html?m=${esc(c.module)}#${esc(c.id)}">Ver explicación y remediación</a> · <a href="/scoreboard.html">Retos ${done}/${list.length}</a></div>`;
+  t.querySelector('.x').onclick = () => t.remove();
+  t.querySelector('.cp').onclick = (e) => { navigator.clipboard && navigator.clipboard.writeText(c.flag || ''); e.target.textContent = 'Copiada ✓'; };
+  box.appendChild(t);
+  setTimeout(() => t.remove(), 60000);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  nav();
+  watchSolved();
+  setInterval(() => { if (!document.hidden) watchSolved(); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) watchSolved(); });
+});

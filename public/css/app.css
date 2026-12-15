@@ -33,3 +33,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1p
 .module-head{display:flex;justify-content:space-between;align-items:center}
 .idp{background:radial-gradient(circle at top,#2c2450,#0f1320)}
 video,canvas{max-width:100%;border-radius:8px;background:#000}
+
+.toast.solved{position:relative;word-break:normal;padding:12px 34px 12px 14px;animation:pop .35s ease-out}
+.toast.solved .t1{font-weight:700;color:var(--ok);margin-bottom:2px}.toast.solved .t2{margin-bottom:6px}
+.toast.solved code{display:block;word-break:break-all;user-select:all;margin-bottom:8px}
+.toast.solved .t3{font-size:13px}.toast.solved .t3 button{padding:3px 10px;font-size:12px}
+.toast.solved .x{position:absolute;top:6px;right:6px;background:none;border:0;color:inherit;cursor:pointer;padding:2px 6px}
+@keyframes pop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}

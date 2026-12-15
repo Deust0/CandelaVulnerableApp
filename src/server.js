@@ -72,7 +72,7 @@ app.use(authenticate);
 // ------------------------------------------------------------------ Laboratorio (scoreboard, guías, reset)
 const DOCS = path.join(ROOT, 'docs');
 app.get('/api/lab/challenges', (req, res) => {
-  res.json(ch.status().map(({ id, module, difficulty, title, goal, hints, solved, solvedAt }) => ({ id, module, difficulty, title, goal, hints, solved, solvedAt })));
+  res.json(ch.status().map(({ id, module, difficulty, title, goal, hints, solved, solvedAt }) => ({ id, module, difficulty, title, goal, hints, solved, solvedAt, flag: solved ? ch.flagFor(id) : undefined })));
 });
 app.post('/api/lab/submit', (req, res) => {
   const c = ch.submit((req.body || {}).flag || '');
