@@ -152,6 +152,12 @@ Comprueba en *HTTP history* que la respuesta de `/api/v1/app/config` ya trae **t
 - Uno da **32 caracteres** y otro **16**. AES-256 usa una llave de 32 bytes y los modos CBC, CFB y OFB usan un IV de 16 bytes. Deduce cuál es la llave y cuál el IV.
 - El campo que no se descifra con RSA es la carga útil.
 
+> **Si usas otra herramienta para el RSA** (CyberChef, una web o un script), configura estos parámetros:
+> - Padding **RSA-OAEP**, no PKCS#1 v1.5.
+> - Hash **SHA-256** y MGF1 también con **SHA-256**. Muchas herramientas usan SHA-1 por defecto y fallan.
+> - Descifra solo `phi` y `kappa` (256 bytes cada uno = un bloque de 2048 bits). `tau` no es RSA: mide otra cosa (por ejemplo, 288 o 384 bytes) y se descifra con AES.
+> - Usa **tu** llave privada. Solo sirve si el navegador cifró con tu llave pública, es decir, si la sustitución del paso 2 funcionó.
+
 **5. Descubre el algoritmo por prueba y error.**
 - Pega la llave y el IV en las constantes `LLAVE` e `IV` de la acción **C** y ejecútala.
 - La acción prueba AES-256 en CBC, ECB, CTR, CFB y OFB sobre el `tau` de la petición. Solo uno produce JSON válido.
