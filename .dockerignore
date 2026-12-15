@@ -3,3 +3,4 @@ data/keys.json
 public/uploads/*
 appsecsweep/reports
 .git
+.env

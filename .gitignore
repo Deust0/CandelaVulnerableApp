@@ -11,3 +11,5 @@ public/img/docs/
 .firebaserc
 entrega/
 appsecsweep/burp/
+.env
+deploy/vps/Caddyfile

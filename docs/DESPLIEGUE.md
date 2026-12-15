@@ -77,7 +77,34 @@ Notas importantes:
 
 > **¿Por qué no Cloud Functions?** La app escribe archivos (llaves, avatares, sistema de archivos simulado) y mantiene estado en memoria. Cloud Functions tiene el sistema de archivos de solo lectura y varias instancias; Cloud Run con 1 instancia es el equivalente correcto.
 
-## Opción 4 · Otras alternativas
+## Opción 4 · VPS en internet (DigitalOcean, Hetzner, Vultr...) con HTTPS
+
+Docker + Caddy (certificado Let's Encrypt automático) en un VPS **dedicado solo al lab**. Droplet recomendado: Ubuntu 24.04, 1 vCPU / 2 GB, autenticación por SSH key.
+
+1. Entra al VPS: `ssh root@<IP>`
+2. Si el repo es **privado**, crea una *deploy key* de solo lectura:
+   ```bash
+   ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub
+   ```
+   Pégala en GitHub → repo → *Settings → Deploy keys → Add deploy key* (sin *write access*).
+3. Clona e instala (sin dominio usa `<ip-con-guiones>.sslip.io`; con dominio pásalo como argumento):
+   ```bash
+   git clone git@github.com:<usuario>/CandelaVulnerableApp.git && cd CandelaVulnerableApp && bash deploy/vps/instalar.sh
+   ```
+4. El script imprime la URL de entrada `https://<dominio>/lab-login?key=<LAB_KEY>`. La `LAB_KEY` queda en `.env`, junto con `COMPOSE_FILE`, para que `docker compose` ya incluya Caddy sin pasar `-f`.
+5. Herramientas desde tu PC: `LAB_KEY=... INTERNAL_PORT=8080 npm run perfil-burp -- https://<dominio>` (y lo mismo para `npm run sweep`).
+
+| Tarea | Comando (en el VPS, dentro del repo) |
+|---|---|
+| Actualizar | `git pull && bash deploy/vps/instalar.sh` |
+| Reiniciar el lab (DB en memoria) | `docker compose restart candela` |
+| Ver logs / certificado | `docker compose logs -f caddy candela` |
+| Apagar | `docker compose down` |
+
+> ⚠️ **No corras `npm start` detrás de nginx/Caddy en el mismo host**: las peticiones desde `127.0.0.1` no piden `LAB_KEY` (lo necesita el reto de SSRF) y todo internet entraría como loopback. Con el compose, Caddy llega desde otro contenedor y la protección funciona.
+> 💸 Un Droplet apagado **se sigue cobrando**: destrúyelo al terminar (o guarda un snapshot).
+
+## Opción 5 · Otras alternativas
 | Plataforma | Cómo | Nota |
 |---|---|---|
 | Máquina virtual (VirtualBox/UTM) | Ubuntu + Docker, red *host-only* | Ideal para practicar RCE sin miedo |
