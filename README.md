@@ -14,12 +14,12 @@ Usuario: `pentester / Pentester123!` · Víctimas: `valentina` (CA-1002), `mateo
 |---|---|
 | `/` | **Banco Candela**: la banca por internet que atacas (login, cuentas, transferencias, pagos programados, asistente virtual, verificación de identidad, perfil) |
 | `/lab.html` | **Inicio del laboratorio**: usuarios, mapa de dónde está cada módulo en la banca, simulaciones, reset y aviso en vivo de flags |
-| `/scoreboard.html` | 50 retos en 15 módulos, dificultad, pistas progresivas, envío de flags, reset |
+| `/scoreboard.html` | 52 retos en 15 módulos, dificultad, pistas progresivas, envío de flags, reset |
 | `/guide.html` | Guía paso a paso por módulo (razonamiento → explotación → remediación) |
 | `/docs.html?d=checklist` | **Checklist con payloads** de todos los temas |
 | `/docs.html?d=plataformas` | **Dónde practicar y profundizar** cada tema (PortSwigger, HTB, THM, crAPI, DVGA, Gandalf...) |
 | `/docs.html?d=despliegue` | Local, Docker y **Firebase (Hosting + Cloud Run)** |
-| `/appsecsweep.html` | Banco de pruebas de la extensión de Burp **AppSecSweep**: perfil con los 4 esquemas de cifrado (`npm run perfil-burp`), mapeo de los 50 hallazgos a sus módulos y comparador que lee su *Exportar JSON* |
+| `/appsecsweep.html` | Banco de pruebas de la extensión de Burp **AppSecSweep**: perfil con los 4 esquemas de cifrado (`npm run perfil-burp`), mapeo de los 52 hallazgos a sus módulos y comparador que lee su *Exportar JSON* |
 
 ## Módulos y retos
 | Módulo | Retos |

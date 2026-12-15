@@ -34,6 +34,8 @@
 
 </details>
 
+**Remediación y buenas prácticas:** No uses `X-Forwarded-For` (ni `X-Real-IP` o `True-Client-IP`) para el rate limit, salvo que lo agregue tu propio proxy de confianza y descartes el valor del cliente. Limita por **recurso** (usuario y OTP), invalida el código tras 3 a 5 intentos fallidos, usa OTP de 6 dígitos o más con expiración corta y notifica al usuario cada intento.
+
 ### <a id="rl-race-coupon"></a>Race condition: cupón de un solo uso ★★★
 <details><summary>🧭 Ruta de explotación</summary>
 

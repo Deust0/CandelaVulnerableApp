@@ -7,7 +7,7 @@ Candela App es el **banco de pruebas** de la extensión de Burp Suite **AppSecSw
 | Generador de perfil + llaves | `npm run perfil-burp` → `appsecsweep/burp/` (ignorado por git) |
 | Verdad de terreno con mapeo a módulos | `appsecsweep/expected-findings.json` (campo `appsecsweep`) · `GET /api/lab/appsecsweep/expected` |
 | Comparador de cobertura (lee el **Exportar JSON** de la extensión) | `/appsecsweep.html` |
-| Runner de referencia (explota los 50 hallazgos, JSON + SARIF) | `npm run sweep` (`tools/appsecsweep/sweep.js`) |
+| Runner de referencia (explota los 52 hallazgos, JSON + SARIF) | `npm run sweep` (`tools/appsecsweep/sweep.js`) |
 | OpenAPI v1 / v0 | `/api/docs/v1/openapi.json` · `/api/docs/v0/openapi.json` |
 
 ## 1. Esquemas de cifrado del laboratorio
@@ -45,7 +45,7 @@ Candela tiene los cuatro patrones que te vas a encontrar en una app bancaria, y 
 
 > ⚠️ `RATE_LIMIT` con `permitirNoIdempotentes: true` (necesario para el OTP) envía ráfagas de POST. Es un laboratorio local: está bien aquí, **nunca** en un ambiente que no sea tuyo.
 
-## 3. Qué debería encontrar AppSecSweep (mapeo de los 50 hallazgos)
+## 3. Qué debería encontrar AppSecSweep (mapeo de los 52 hallazgos)
 
 - **auto**: una corrida estándar con el perfil lo marca como ✖ Falla / ⚠ Revisar.
 - **parcial**: da el indicio o necesita un marcador / opción extra (explicado en la columna).

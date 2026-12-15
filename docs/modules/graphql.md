@@ -19,6 +19,8 @@
 
 </details>
 
+**Remediación y buenas prácticas:** No confíes en una lista negra por regex (`__schema {`): el bloqueo se evade con espacios, comentarios, alias o `__type`. Desactiva la introspección en la configuración del motor GraphQL en producción y, mejor aún, usa *persisted queries* (allowlist de operaciones). No pongas datos sensibles en descripciones del esquema. Recuerda que ocultar el esquema no es un control: herramientas como Clairvoyance lo reconstruyen con las sugerencias de error, así que desactiva también las sugerencias de campos.
+
 ### <a id="gql-bola"></a>BOLA en `account(number)` ★★
 <details><summary>🧭 Ruta de explotación</summary>
 
@@ -27,6 +29,8 @@
 ```
 
 </details>
+
+**Remediación y buenas prácticas:** Autoriza en **cada resolver** con la identidad de la sesión: `account(number)` debe verificar que la cuenta pertenece al usuario (o que tiene un rol que lo permita). Usa identificadores no enumerables y una capa central de autorización (por ejemplo, directivas `@auth` o una política por tipo) para que ningún resolver nuevo quede sin control.
 
 ### <a id="gql-alias-bruteforce"></a>Fuerza bruta con aliases (bypass de rate limit) ★★★
 <details><summary>🧭 Ruta de explotación</summary>
@@ -49,6 +53,8 @@
 
 </details>
 
+**Remediación y buenas prácticas:** Cuenta el rate limit por **operación lógica** (cada alias y cada elemento de un batch), no por petición HTTP. Limita el número de aliases, operaciones por batch y la complejidad de la consulta. Para PIN y OTP: bloqueo por recurso (la tarjeta o el usuario) tras pocos intentos fallidos, sin importar el canal.
+
 ### <a id="gql-bfla"></a>Mutación oculta sin autorización ★★★
 <details><summary>🧭 Ruta de explotación</summary>
 
@@ -58,6 +64,8 @@ mutation { setUserRole(userId: 3, role: "admin") { username role } }
 Luego vuelve a iniciar sesión (el JWT nuevo traerá `role: admin`).
 
 </details>
+
+**Remediación y buenas prácticas:** Ocultar una mutación del front o marcarla como "solo backoffice" no la protege. Verifica el rol del que invoca en el resolver (`setUserRole` solo para administradores autenticados), separa los esquemas público e interno o expón el de backoffice solo en una red interna, y registra los cambios de rol con alertas.
 
 ### <a id="gql-depth"></a>Consultas sin límite de profundidad ★★
 <details><summary>🧭 Ruta de explotación</summary>

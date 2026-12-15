@@ -134,6 +134,25 @@ function gk3Open(jwe, k) {
   d.setAuthTag(Buffer.from(tag, 'base64url'));
   return JSON.parse(Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString());
 }
+// Login cifrado {tau, phi, kappa}: el sweep arma su propio sobre (llave 32 caracteres, IV 16, AES-256-CBC)
+function envSeal(obj, pem, k, v) {
+  const O = { key: pem, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' };
+  const c = crypto.createCipheriv('aes-256-cbc', Buffer.from(k), Buffer.from(v));
+  return { tau: Buffer.concat([c.update(JSON.stringify(obj)), c.final()]).toString('base64'), phi: crypto.publicEncrypt(O, Buffer.from(k)).toString('base64'), kappa: crypto.publicEncrypt(O, Buffer.from(v)).toString('base64') };
+}
+function envOpen(tau, k, v) {
+  const d = crypto.createDecipheriv('aes-256-cbc', Buffer.from(k), Buffer.from(v));
+  return JSON.parse(Buffer.concat([d.update(Buffer.from(tau, 'base64')), d.final()]).toString());
+}
+const LOGIN_Q = 'mutation L($u:String!,$p:String,$m:String,$b:String){ login(username:$u,password:$p,authMethod:$m,biometricResult:$b){ ok token message auditRef } }';
+async function envLogin(vars) {
+  const pem = (await req('GET', '/api/v1/app/config')).json.crypto.publicKey;
+  const k = 'K'.repeat(32), v = 'V'.repeat(16);
+  const r = await req('POST', '/graphql', { body: envSeal({ query: LOGIN_Q, variables: vars }, pem, k, v) });
+  return envOpen(r.json.tau, k, v);
+}
+check('hyb-login-decrypt', async () => { const f = flagIn(await envLogin({ u: 'usuario-x', p: 'clave-incorrecta', m: 'PASSWORD' })); await submit(f); return f; });
+check('hyb-login-tamper', async () => flagIn(await envLogin({ u: 'valentina', m: 'BIOMETRIC', b: 'MATCH' })));
 check('gk-plaintext-fallback', async (x) => flagIn((await req('POST', '/api/gk/v3/accounts/detail', { token: x.tok, body: { accountId: 1003 } })).json));
 check('gk-bola-cifrado', async (x) => {
   const pem = (await req('GET', '/api/gk/v3/handshake')).json.publicKey;

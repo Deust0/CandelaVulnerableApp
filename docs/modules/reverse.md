@@ -37,6 +37,8 @@ await window.__cv2.s({fromAccount:'CA-1003', toAccount:'CA-1004', amount: {value
 
 </details>
 
+**Remediación y buenas prácticas:** Una firma calculada en el navegador con un secreto que vive en el navegador no prueba nada: cualquiera puede recalcularla. Las reglas de negocio (montos, límites, destinatarios) se validan siempre en el servidor. La integridad del origen se prueba con firmas de llaves no exportables (WebAuthn o llaves del dispositivo con atestación), con autorización transaccional (OTP o push con el monto y el destino) y monitoreo antifraude.
+
 ### Técnicas generales de hooking para payloads cifrados
 ```js
 // 1. Ver el texto plano antes de cifrar con WebCrypto

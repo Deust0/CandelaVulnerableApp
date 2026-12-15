@@ -17,6 +17,8 @@ La respuesta trae `role: "admin"` y un token de admin + flag.
 
 </details>
 
+**Remediación y buenas prácticas:** No copies el body completo sobre el modelo (`Object.assign(user, body)`). Usa un DTO de registro con una lista blanca de campos (`username`, `password`, `fullName`, `email`) y asigna en el servidor `role`, `accountTier`, `isVerified` y los límites. Rechaza o registra los campos inesperados.
+
 ### <a id="ma-profile-tier"></a>Escalar tier y límite desde el perfil ★★
 <details><summary>🧭 Ruta de explotación</summary>
 
@@ -27,6 +29,8 @@ La respuesta trae `role: "admin"` y un token de admin + flag.
    ```
 
 </details>
+
+**Remediación y buenas prácticas:** El endpoint de perfil solo debe aceptar los campos editables por el cliente (nombre, teléfono, correo con verificación). El tier, el límite diario y el estado de KYC se cambian por flujos de negocio con autorización propia. Valida con un esquema que rechace propiedades adicionales (`additionalProperties: false`).
 
 ### <a id="ma-proto-pollution"></a>Prototype Pollution vía preferencias ★★★★
 **Objetivo:** que `GET /api/v1/staff/dashboard` (exige `user.isStaff`) te deje entrar sin tener esa propiedad.

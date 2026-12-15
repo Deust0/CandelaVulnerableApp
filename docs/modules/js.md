@@ -25,6 +25,8 @@ Los frontends modernos se compilan (webpack/esbuild/Vite), se minifican y a vece
 
 </details>
 
+**Remediación y buenas prácticas:** Ningún secreto (llaves HMAC, API keys, credenciales de partners) debe estar en el JavaScript del navegador: todo lo que se envía al cliente es público, aunque esté minificado u ofuscado. Firma y emite los tokens en el backend. No publiques source maps en producción. Agrega escaneo de secretos en CI (gitleaks, trufflehog) y rota de inmediato cualquier llave expuesta.
+
 ### <a id="js-partner-jwt"></a>Secreto HMAC del partner → JWT forjado ★★★
 <details><summary>🧭 Ruta de explotación</summary>
 

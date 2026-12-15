@@ -2,6 +2,11 @@
 const { buildSchema, graphql, parse, Kind } = require('graphql');
 const store = require('../lib/db');
 const ch = require('../lib/challenges');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const keys = require('../lib/keys');
+const { issue } = require('../lib/auth');
 
 const schema = buildSchema(`
   """API GraphQL de Candela App (v2.3)"""
@@ -13,6 +18,8 @@ const schema = buildSchema(`
     _internalConfig: InternalConfig
   }
   type Mutation {
+    "Inicio de sesión de la app web y móvil. Solo por el canal cifrado (tau/phi/kappa)."
+    login(username: String!, password: String, authMethod: String, biometricResult: String, deviceId: String): LoginResult
     updateNickname(accountNumber: String!, nickname: String!): Account
     verifyCardPin(cardId: Int!, pin: String!): PinResult
     "Solo backoffice. No expuesto en la app."
@@ -20,6 +27,7 @@ const schema = buildSchema(`
   }
   type User { id: Int, username: String, fullName: String, role: String, kycStatus: String, accounts: [Account] }
   type Account { number: String, type: String, currency: String, balance: Float, nickname: String, privateNotes: String, owner: User }
+  type LoginResult { ok: Boolean, token: String, message: String, user: User, auditRef: String }
   type PinResult { valid: Boolean, message: String, flag: String }
   """Configuración interna. FLAG: ${ch.flagFor('gql-introspection')}"""
   type InternalConfig { introspection: Boolean, pinRateLimitPerMinute: Int }
@@ -56,6 +64,25 @@ const root = {
   myAccounts: (_, ctx) => (ctx.user ? store.accountsOf(ctx.user.id).map((a) => mkAccount(a, ctx)) : null),
   account: ({ number }, ctx) => mkAccount(store.accountByNumber(number), ctx), // VULN: sin validar dueño
   user: ({ id }, ctx) => mkUser(store.userById(id), ctx),
+  login: (args, ctx) => {
+    if (!ctx.secure) throw new Error('El inicio de sesión solo está disponible desde la app (canal cifrado)');
+    // Referencia de auditoría que solo ve quien puede descifrar la respuesta
+    const auditRef = 'AUD-' + Date.now().toString(36).toUpperCase() + ' ' + ch.flagFor('hyb-login-decrypt');
+    const u = store.userByName(String(args.username || ''));
+    const method = String(args.authMethod || 'PASSWORD').toUpperCase();
+    let okLogin = false;
+    if (method === 'BIOMETRIC') {
+      // VULN: el resultado biométrico lo calcula el dispositivo (app móvil) y el servidor lo acepta
+      // porque "si viene cifrado, viene de nuestra app". No hay prueba criptográfica ni binding al dispositivo.
+      okLogin = !!u && String(args.biometricResult || '').toUpperCase() === 'MATCH';
+    } else {
+      okLogin = !!u && u.password === crypto.createHash('sha256').update(String(args.password || '')).digest('hex');
+    }
+    if (!okLogin) return { ok: false, message: 'Usuario o clave incorrectos', auditRef };
+    const res = { ok: true, token: issue(u), user: mkUser(u, ctx), message: 'Bienvenido', auditRef };
+    if (method === 'BIOMETRIC' && u.id !== 3 && u.username !== 'pentester') res.message += ' · ' + ch.solve('hyb-login-tamper');
+    return res;
+  },
   _internalConfig: () => ({ introspection: false, pinRateLimitPerMinute: 5 }),
   updateNickname: ({ accountNumber, nickname }, ctx) => {
     const a = store.accountByNumber(accountNumber);
@@ -102,7 +129,7 @@ async function runOne(body, req, state = {}) {
     w.push(now); // VULN: una petición con 1000 aliases cuenta como 1
     pinWindow.set(key, w);
   }
-  const result = await graphql({ schema, source: query, rootValue: root, contextValue: { user: req.user }, variableValues: body.variables, operationName: body.operationName });
+  const result = await graphql({ schema, source: query, rootValue: root, contextValue: { user: req.user, secure: !!state.secure }, variableValues: body.variables, operationName: body.operationName });
   if (result.data && (result.data.__schema || result.data.__type) && /__schema|__type/.test(query)) {
     result.extensions = { flag: ch.solve('gql-introspection') };
   }
@@ -110,9 +137,50 @@ async function runOne(body, req, state = {}) {
   return result;
 }
 
+// ---------------------------------------------------------------- Canal cifrado de la app: sobre {tau, phi, kappa}
+// tau   = base64( AES-256-CBC(llave, iv, JSON {query, variables}) )
+// phi   = base64( RSA-OAEP-SHA256(llavePublica, llave) )   -> llave: 32 caracteres
+// kappa = base64( RSA-OAEP-SHA256(llavePublica, iv) )      -> iv: 16 caracteres
+// La respuesta vuelve como {tau} cifrada con la MISMA llave e IV.
+const OAEP = { padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' };
+const rsaOpen = (b64) => crypto.privateDecrypt({ key: keys.enc.privatePem, ...OAEP }, Buffer.from(String(b64), 'base64'));
+function openEnvelope(b) {
+  const k = rsaOpen(b.phi);
+  const iv = rsaOpen(b.kappa);
+  const d = crypto.createDecipheriv('aes-256-cbc', k, iv);
+  const json = JSON.parse(Buffer.concat([d.update(Buffer.from(String(b.tau), 'base64')), d.final()]).toString('utf8'));
+  return { json, k, iv };
+}
+function sealResponse(obj, k, iv) {
+  const c = crypto.createCipheriv('aes-256-cbc', k, iv);
+  return { tau: Buffer.concat([c.update(JSON.stringify(obj)), c.final()]).toString('base64') };
+}
+// La llave pública también va "compilada" en el bundle (se inyecta al servir el archivo; mismo largo que el marcador).
+const SPKI_B64 = crypto.createPublicKey(keys.enc.publicPem).export({ type: 'spki', format: 'der' }).toString('base64');
+const MARK = '__CANDELA_APP_PUBKEY__'.padEnd(SPKI_B64.length, '_');
+
 module.exports = function (app) {
+  app.get(['/js/app.bundle.min.js', '/js/app.bundle.min.js.map'], (req, res, next) => {
+    const f = path.join(__dirname, '..', '..', 'public', 'js', path.basename(req.path));
+    if (!fs.existsSync(f)) return next();
+    res.type(req.path.endsWith('.map') ? 'application/json' : 'application/javascript').send(fs.readFileSync(f, 'utf8').split(MARK).join(SPKI_B64));
+  });
+  // Configuración remota de la app: permite "rotar" la llave sin recompilar. El front confía en lo que venga aquí.
+  app.get('/api/v1/app/config', (req, res) => res.json({
+    appVersion: '4.12.0',
+    features: { biometricLogin: 'mobile-only', instantTransfers: true, assistant: true },
+    crypto: { kid: 'candela-enc-1', publicKey: keys.enc.publicPem },
+    support: { phone: '(01) 311-0000' },
+  }));
+
   app.post('/graphql', async (req, res) => {
-    const b = req.body;
+    let b = req.body;
+    if (b && !Array.isArray(b) && (b.tau || b.phi || b.kappa)) {
+      let env;
+      try { env = openEnvelope(b); } catch (e) { return res.status(400).json({ errors: [{ message: 'ENV-400: no se pudo abrir el sobre' }] }); }
+      const out = await runOne(env.json, req, { secure: true });
+      return res.json(sealResponse(out, env.k, env.iv));
+    }
     if (Array.isArray(b)) {
       // Batching: también cuenta como UNA petición para el rate limit
       const out = [];

@@ -91,3 +91,60 @@ export async function jweStatement(userId) {
   if (!r.jwe) throw new Error(r.error || 'Error');
   return jweDecrypt(r.jwe, device.privateKey);
 }
+
+// ----------------------------------------------------------------------------- Canal cifrado de la app (login)
+// Sobre {tau, phi, kappa} hacia /graphql:
+//   tau   = AES(llave, iv, JSON {query, variables})
+//   phi   = RSA-OAEP(llavePublica, llave)
+//   kappa = RSA-OAEP(llavePublica, iv)
+// Llave pública compilada (respaldo). Normalmente se usa la que llega en /api/v1/app/config, que permite rotarla.
+const APP_PUBKEY = '__CANDELA_APP_PUBKEY____________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________';
+// Métodos de autenticación: la web usa PASSWORD. La app móvil valida la huella en el dispositivo y envía
+// { authMethod: 'BIOMETRIC', biometricResult: 'MATCH' } (sin clave).
+export const AUTH_METHODS = { WEB: 'PASSWORD', MOBILE: 'BIOMETRIC' };
+const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const rndStr = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ALNUM[b % ALNUM.length]).join('');
+
+export class AppChannel {
+  async init() {
+    let pem = null;
+    try {
+      const cfg = await fetch('/api/v1/app/config').then((r) => r.json());
+      pem = cfg && cfg.crypto && cfg.crypto.publicKey;
+    } catch { /* sin config: se usa la llave compilada */ }
+    const der = pem ? pemToDer(pem) : unb64(APP_PUBKEY).buffer;
+    this.pub = await crypto.subtle.importKey('spki', der, RSA, false, ['encrypt']);
+    // Llave AES e IV de la sesión: se generan una vez y se reutilizan mientras la pestaña esté abierta
+    let s = null;
+    try { s = JSON.parse(sessionStorage.getItem('cdl_s')); } catch { s = null; }
+    if (!s || !s.k || !s.v) { s = { k: rndStr(32), v: rndStr(16) }; sessionStorage.setItem('cdl_s', JSON.stringify(s)); }
+    this.s = s;
+  }
+
+  async aes(usage) {
+    return crypto.subtle.importKey('raw', enc.encode(this.s.k), 'AES-CBC', false, [usage]);
+  }
+
+  async seal(obj) {
+    const iv = enc.encode(this.s.v);
+    const tau = await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, await this.aes('encrypt'), enc.encode(JSON.stringify(obj)));
+    const phi = await crypto.subtle.encrypt(RSA, this.pub, enc.encode(this.s.k));
+    const kappa = await crypto.subtle.encrypt(RSA, this.pub, iv);
+    return { tau: b64(tau), phi: b64(phi), kappa: b64(kappa) };
+  }
+
+  async open(tau) {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-CBC', iv: enc.encode(this.s.v) }, await this.aes('decrypt'), unb64(tau));
+    return JSON.parse(dec.decode(pt));
+  }
+
+  async graphql(query, variables) {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('candela_token');
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const r = await fetch('/graphql', { method: 'POST', headers, body: JSON.stringify(await this.seal({ query, variables })) });
+    const j = await r.json();
+    if (!j.tau) throw new Error((j.errors && j.errors[0] && j.errors[0].message) || 'No se pudo conectar con el banco');
+    return this.open(j.tau);
+  }
+}

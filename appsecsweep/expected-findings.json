@@ -37,6 +37,43 @@
     }
   },
   {
+    "id": "hyb-login-decrypt",
+    "module": "hybrid",
+    "title": "Login cifrado (tau/phi/kappa): el front confía en la llave pública de la configuración remota",
+    "method": "POST",
+    "endpoint": "/graphql",
+    "parameter": "tau, phi, kappa (respuesta de /api/v1/app/config → crypto.publicKey)",
+    "owasp": "A02:2021 Cryptographic Failures",
+    "cwe": "CWE-322",
+    "severity": "high",
+    "appsecsweep": {
+      "deteccion": "manual",
+      "modulos": [
+        "JWE_GATEKEEPER"
+      ],
+      "como": "La extensión no reemplaza llaves en respuestas: hay que interceptar la RESPUESTA de /api/v1/app/config y cambiar crypto.publicKey a mano. JWE_GATEKEEPER solo prueba la robustez del sobre (sin cifrar, llave/IV alterados, replay)."
+    }
+  },
+  {
+    "id": "hyb-login-tamper",
+    "module": "hybrid",
+    "title": "Login cifrado: authMethod BIOMETRIC aceptado sin prueba (payload modificado y re-sellado)",
+    "method": "POST",
+    "endpoint": "/graphql",
+    "parameter": "authMethod / biometricResult (dentro de tau)",
+    "owasp": "API2:2023 Broken Authentication",
+    "cwe": "CWE-603",
+    "severity": "critical",
+    "appsecsweep": {
+      "deteccion": "parcial",
+      "modulos": [
+        "MASS_ASSIGNMENT",
+        "FLOW"
+      ],
+      "como": "Con un ambiente que sepa sellar tau/phi/kappa, MASS_ASSIGNMENT debe agregar authMethod=BIOMETRIC y biometricResult=MATCH al JSON lógico del login; el usuario y la clave los cambias tú con marcadores §."
+    }
+  },
+  {
     "id": "hyb-cbc-iv-flip",
     "module": "hybrid",
     "title": "Ticket de aprobación maleable (bit-flipping sobre x-iv)",

@@ -20,6 +20,8 @@ La respuesta incluye `validatorSaw` y `executorSaw` para que veas la diferencia.
 
 </details>
 
+**Remediación y buenas prácticas:** Rechaza JSON con claves duplicadas (usa parsers estrictos o valida con un esquema que lo detecte). Parsea **una sola vez** en el borde y pasa el objeto ya validado a los demás componentes, en vez de reenviar el texto crudo a servicios con parsers distintos (uno toma la primera clave y otro la última).
+
 ### <a id="json-number-parse"></a>Discrepancia numérica ★★★
 <details><summary>🧭 Ruta de explotación</summary>
 
@@ -31,6 +33,8 @@ La respuesta incluye `validatorSaw` y `executorSaw` para que veas la diferencia.
 3. Otras representaciones para probar: `"2e3"`, `"0x7D0"` (Number acepta hex en strings), `"1200abc"` (parseInt=1200, Number=NaN), `" 1200"`, `1e309` (Infinity), `9007199254740993` (pérdida de precisión), `-0`.
 
 </details>
+
+**Remediación y buenas prácticas:** Valida los montos con un esquema estricto: tipo, rango, número máximo de decimales y rechazo de notaciones ambiguas (exponentes, enteros fuera del rango seguro, strings numéricos). Usa la misma representación decimal (por ejemplo, céntimos enteros o `BigDecimal`) en todos los servicios para que la validación y la ejecución vean el mismo número.
 
 ### Otras diferencias a probar en auditorías (ver checklist)
 | Técnica | Ejemplo |

@@ -35,6 +35,18 @@ Checklist para auditorías reales y para la evaluación, organizado por tema. Ca
   payload = {"sub":2}
   ```
 
+**Sobre con nombres ofuscados (`tau` / `phi` / `kappa`) en el login** · retos `hyb-login-*` · solo Burp
+- [ ] ¿Hay más de una llave pública a la vista (bundle compilado + respuesta de configuración)? ¿Cuál usa el front? Cambia la de la respuesta (*Match and replace*: `"publicKey":"[^"]+"`) y mira si el front la acepta
+- [ ] Identificar los campos por largo: los dos que se descifran con RSA son la llave (32 → AES-256) y el IV (16); el que no, es la carga útil
+- [ ] Algoritmo por prueba y error: AES-256 en CBC / ECB / CTR / CFB / OFB → el que dé JSON válido (Custom action **C**)
+- [ ] ¿La misma carga produce siempre el mismo `tau`? → llave/IV reutilizados por sesión (replay, comparación de mensajes)
+- [ ] Re-sellar `phi`/`kappa` con la llave **legítima** antes de reenviar (sin esto: `ENV-400`)
+- [ ] ¿La respuesta usa la misma llave e IV? → quien conoce la llave lee la respuesta
+- [ ] Campos de autenticación decididos por el cliente dentro del cifrado: `authMethod`, `biometricResult`, `otpValidated`, `clientRiskCheck` → cambiarlos y re-sellar
+  ```
+  {"variables":{"u":"valentina","m":"BIOMETRIC","b":"MATCH"}}   (mutation con biometricResult: $b)
+  ```
+
 **Gatekeeper JWE dir (x-key + JWE `{"alg":"dir","enc":"A256GCM"}` con IV = x-iv)** · retos `gk-*`
 - [ ] Sin cifrar: quitar `x-key`, `x-iv` y `data`, mandar el JSON lógico → ¿200? (*modo contingencia*)
 - [ ] Sin `x-key` / sin `x-iv` / vacíos / intercambiados / no decodificables → ¿códigos de error distintos? (oráculo)

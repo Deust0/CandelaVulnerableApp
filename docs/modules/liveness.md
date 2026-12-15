@@ -22,6 +22,8 @@ POST /api/kyc/verify
 
 </details>
 
+**Remediación y buenas prácticas:** El veredicto de liveness (`passed`, `score`) nunca debe venir del cliente. La prueba de vida se evalúa en el servidor, o la evalúa el proveedor y entrega un resultado **firmado** que validas *server-to-server*. Usa un desafío aleatorio de un solo uso, ligado a la sesión, y analiza los fotogramas tú mismo (detección de imagen estática, de cámara virtual y de replay).
+
 ### <a id="live-identity-swap"></a>Suplantación: KYC de Valentina con su foto de documento ★★★★
 <details><summary>🧭 Ruta de explotación paso a paso</summary>
 
@@ -39,6 +41,8 @@ POST /api/kyc/verify
 5. `status: APPROVED, user: valentina` + flag.
 
 </details>
+
+**Remediación y buenas prácticas:** La identidad que se verifica sale de la **sesión**, nunca de un `userId` del body. Compara el rostro contra el documento del **mismo** usuario autenticado. No expongas las fotos de documentos de otros clientes (BOLA en `/api/kyc/documents/:id/photo`). Liga el nonce del desafío al usuario y a la sesión, y exige detección de ataques de presentación (PAD, ISO 30107-3) e inyección de cámara.
 
 ### Técnicas reales de bypass (para tu evaluación)
 | Técnica | Cómo | Contramedida |

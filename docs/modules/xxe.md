@@ -30,6 +30,8 @@ La respuesta es una vista previa (`dryRun`) que **refleja** el nombre del benefi
 
 </details>
 
+**Remediación y buenas prácticas:** Desactiva los DTD y las entidades externas en el parser XML (`disallow-doctype-decl`, `FEATURE_SECURE_PROCESSING`, `resolve_entities=False` o `noent: false` según la librería). Si el formato no requiere DTD, rechaza cualquier documento con `<!DOCTYPE`. Valida contra un esquema XSD, corre el servicio con mínimo acceso a archivos y no devuelvas el contenido del XML en las respuestas de error.
+
 ### <a id="xxe-ssrf"></a>XXE → SSRF ★★★
 <details><summary>🧭 Ruta de explotación</summary>
 

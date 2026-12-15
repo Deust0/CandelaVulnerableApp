@@ -32,6 +32,8 @@
 
 </details>
 
+**Remediación y buenas prácticas:** No deserialices datos que controla el cliente con librerías que reconstruyen funciones o tipos (`node-serialize`, `pickle`, `ObjectInputStream`, `BinaryFormatter`). Guarda las preferencias en el servidor o en JSON plano validado con un esquema. Si la cookie debe llevar estado, fírmala (HMAC) y verifícala antes de leerla. Corre el servicio con mínimo privilegio y sin secretos en variables de entorno accesibles al proceso web.
+
 ### Otros ecosistemas (ver checklist para payloads)
 | Lenguaje | Formato/librería | Herramienta |
 |---|---|---|

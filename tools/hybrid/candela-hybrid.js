@@ -11,6 +11,11 @@
  *  jwe-decrypt <key.pem> <jwe>                        -> descifra un JWE con tu llave privada
  *  gk3 <baseUrl> <token> '<json>'                     -> gatekeeper v3 (JWE dir/A256GCM + x-key/x-iv): cifra, envía y descifra
  *  gk3-open <aesKeyHex> <jwe>                         -> descifra un JWE dir (request o response del gatekeeper v3)
+ *
+ *  Login cifrado (sobre {tau, phi, kappa} en /graphql):
+ *  rsa-open <key.pem> <base64>                        -> descifra un campo con tu llave privada (RSA-OAEP-SHA256) e imprime texto y largo
+ *  aes-try <llave> <iv> <base64>                      -> prueba AES-256 en CBC/ECB/CTR/CFB/OFB con esa llave e IV (texto) y muestra qué modo da JSON
+ *  env-seal <pub.pem> <llave> <iv> '<json>'           -> arma tau/phi/kappa: AES-256-CBC(llave, iv, json) + RSA-OAEP(pub, llave/iv)
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -102,6 +107,37 @@ const cmds = {
     d.setAuthTag(Buffer.from(tag, 'base64url'));
     const pt = Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString();
     try { console.log('texto plano: ' + JSON.stringify(JSON.parse(pt), null, 2)); } catch { console.log(pt); }
+  },
+  'rsa-open'(keyPem, b64) {
+    const pt = crypto.privateDecrypt({ key: fs.readFileSync(keyPem, 'utf8'), ...OAEP }, Buffer.from(b64, 'base64'));
+    console.log(`texto: ${pt.toString('utf8')}\nlargo: ${pt.length} bytes\nhex:   ${pt.toString('hex')}`);
+  },
+  'aes-try'(key, iv, b64) {
+    const k = Buffer.from(key, 'utf8');
+    const v = Buffer.from(iv, 'utf8');
+    const ct = Buffer.from(b64, 'base64');
+    for (const mode of ['cbc', 'ecb', 'ctr', 'cfb', 'ofb']) {
+      try {
+        const d = crypto.createDecipheriv(`aes-${k.length * 8}-${mode}`, k, mode === 'ecb' ? null : v);
+        const pt = Buffer.concat([d.update(ct), d.final()]).toString('utf8');
+        let ok = false;
+        try { JSON.parse(pt); ok = true; } catch { /* no es JSON */ }
+        console.log(`${ok ? '✅' : '  '} AES-${k.length * 8}-${mode.toUpperCase()}: ${pt.replace(/[^\x20-\x7e\u00a0-\uffff]/g, '.')}`);
+      } catch (e) {
+        console.log(`   AES-${k.length * 8}-${mode.toUpperCase()}: error (${e.message.split('\n')[0]})`);
+      }
+    }
+  },
+  'env-seal'(pubPem, key, iv, json) {
+    const pub = fs.readFileSync(pubPem, 'utf8');
+    JSON.parse(json);
+    const c = crypto.createCipheriv('aes-256-cbc', Buffer.from(key, 'utf8'), Buffer.from(iv, 'utf8'));
+    const out = {
+      tau: Buffer.concat([c.update(json), c.final()]).toString('base64'),
+      phi: crypto.publicEncrypt({ key: pub, ...OAEP }, Buffer.from(key, 'utf8')).toString('base64'),
+      kappa: crypto.publicEncrypt({ key: pub, ...OAEP }, Buffer.from(iv, 'utf8')).toString('base64'),
+    };
+    console.log(JSON.stringify(out));
   },
 };
 

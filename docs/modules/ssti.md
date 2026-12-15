@@ -15,6 +15,8 @@ El servidor renderiza tu plantilla con **Nunjucks** (`env.renderString(template,
 
 </details>
 
+**Remediación y buenas prácticas:** No devuelvas los errores del motor de plantillas al cliente: revelan el motor y su versión. No renderices plantillas escritas por el usuario. Si la funcionalidad lo exige, ofrece variables predefinidas que se reemplazan con un formateador simple, o un motor *logic-less* (Mustache) con sandbox.
+
 ### <a id="ssti-rce"></a>SSTI → RCE evadiendo la lista negra ★★★★
 **Objetivo:** leer la variable de entorno `CANDELA_SSTI_FLAG`.
 

@@ -22,6 +22,8 @@ Herramientas: `tools/jwt/candela-jwt.js`, [jwt_tool](https://github.com/ticarpi/
 
 </details>
 
+**Remediación y buenas prácticas:** Fija el algoritmo esperado en el servidor (por ejemplo, `algorithms: ['RS256']`) y rechaza cualquier otro, incluido `none` en cualquier combinación de mayúsculas. Nunca uses el `alg` del header para decidir cómo verificar. Usa una librería mantenida y prueba que un token sin firma sea rechazado.
+
 ---
 
 ### <a id="jwt-key-confusion"></a>Key Confusion RS256 → HS256 ★★★★
@@ -40,6 +42,8 @@ Herramientas: `tools/jwt/candela-jwt.js`, [jwt_tool](https://github.com/ticarpi/
 
 </details>
 
+**Remediación y buenas prácticas:** Asocia cada llave a un único algoritmo: la llave pública RSA solo verifica RS256 y nunca se usa como secreto HMAC. Configura la librería con una lista blanca de algoritmos por llave y no pases el PEM público a una función que acepte HS256.
+
 ---
 
 ### <a id="jwt-kid-traversal"></a>kid Path Traversal ★★★
@@ -54,6 +58,8 @@ Herramientas: `tools/jwt/candela-jwt.js`, [jwt_tool](https://github.com/ticarpi/
 4. En otros entornos: `kid` con SQLi (`' UNION SELECT 'secret'--`) o inyección de comandos.
 
 </details>
+
+**Remediación y buenas prácticas:** Trata `kid` como un identificador, no como una ruta: búscalo en una lista blanca (un mapa `kid → llave` en memoria o en un JWKS de confianza). Nunca concatenes `kid` en rutas de archivo ni consultas SQL. Rechaza los tokens con `kid` desconocido.
 
 ---
 
@@ -76,6 +82,8 @@ Herramientas: `tools/jwt/candela-jwt.js`, [jwt_tool](https://github.com/ticarpi/
 
 </details>
 
+**Remediación y buenas prácticas:** No resuelvas `jku`, `x5u` ni `jwk` del header de forma dinámica. Si los soportas, compara contra una lista blanca **exacta** de URLs de tu propio emisor. Además, no sirvas archivos subidos por usuarios desde el mismo origen que tu API (usa un dominio aparte, `Content-Disposition: attachment` y validación del contenido).
+
 ---
 
 ### <a id="jwt-weak-secret"></a>Secreto débil en tokens legacy ★★
@@ -92,6 +100,8 @@ Herramientas: `tools/jwt/candela-jwt.js`, [jwt_tool](https://github.com/ticarpi/
 3. Forja `{"sub":1,"username":"admin","role":"admin","legacy":true}` y llama `GET /api/v0/admin/export`.
 
 </details>
+
+**Remediación y buenas prácticas:** Usa secretos HMAC aleatorios de al menos 256 bits generados por un CSPRNG y guardados en un gestor de secretos, nunca palabras ni valores en el código. Mejor aún, firma con algoritmos asimétricos (RS256 o ES256). Retira los tokens *legacy*, rota las llaves con `kid` y define una expiración corta.
 
 ---
 

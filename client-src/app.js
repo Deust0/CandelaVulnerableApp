@@ -2,7 +2,7 @@
  * Candela App - frontend web (se compila con esbuild a public/js/app.bundle.min.js + source map).
  * Nota: los comentarios de este archivo NO aparecen en el bundle minificado... pero sí en el .map publicado.
  */
-import { CandelaSecure, jweStatement } from './secure.js';
+import { CandelaSecure, jweStatement, AppChannel, AUTH_METHODS } from './secure.js';
 
 // =========================================================================================
 // Configuración de entorno
@@ -97,10 +97,25 @@ export function requireLogin() {
 }
 
 // ----------------------------------------------------------------------------------- Login
+let channel;
+export async function getChannel() {
+  if (!channel) { channel = new AppChannel(); await channel.init(); }
+  return channel;
+}
+const LOGIN_GQL = 'mutation Login($u: String!, $p: String, $m: String, $d: String) { login(username: $u, password: $p, authMethod: $m, deviceId: $d) { ok token message auditRef user { id username fullName } } }';
+function deviceId() {
+  let d = localStorage.getItem('cdl_dev');
+  if (!d) { d = 'web-' + crypto.getRandomValues(new Uint32Array(2)).join(''); localStorage.setItem('cdl_dev', d); }
+  return d;
+}
 export async function login(username, password) {
-  const r = await api(ENV.apiBase + '/auth/login', { method: 'POST', body: { username, password } });
-  auth.set(r.token);
-  return r;
+  const c = await getChannel();
+  const r = await c.graphql(LOGIN_GQL, { u: username, p: password, m: AUTH_METHODS.WEB, d: deviceId() });
+  if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+  const L = r.data && r.data.login;
+  if (!L || !L.ok) throw new Error((L && L.message) || 'No se pudo iniciar sesión');
+  auth.set(L.token);
+  return L;
 }
 
 // ----------------------------------------------------------------------------------- Transferencias cifradas
