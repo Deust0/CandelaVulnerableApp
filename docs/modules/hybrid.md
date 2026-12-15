@@ -108,6 +108,7 @@ Navega por el proxy 8081, haz una transferencia de S/ 100 y el addon la conviert
 - `GET /api/v1/app/config` → `crypto.publicKey`: una llave pública RSA en PEM.
 - `GET /js/app.bundle.min.js` → la **misma** llave, "compilada" en una sola línea base64 (busca `MIIBIjAN`).
 - `POST /graphql` → tres campos base64 con nombres que no dicen nada: `tau`, `phi`, `kappa`. La respuesta es solo `{"tau":"…"}`.
+- Dos de los campos miden siempre **344 caracteres** en base64 = 256 bytes = un bloque **RSA de 2048 bits**. El otro varía con lo que escribes: es la carga útil.
 
 **Razonamiento:**
 1. Es cifrado híbrido: un dato largo (la carga útil) y dos cortos que deben ser la llave simétrica y el vector de inicialización, cada uno envuelto con RSA. **No sabes cuál es cuál**: tendrás que deducirlo.
@@ -123,8 +124,10 @@ Navega por el proxy 8081, haz una transferencia de S/ 100 y el addon la conviert
 - Cada acción se ejecuta sobre la petición o respuesta abierta en esa pestaña de Repeater y escribe el resultado en el panel de salida.
 - Crea las 4 acciones del final de esta sección: **A · Generar par RSA**, **B · Abrir campos RSA**, **C · Probar AES** y **D · Re-sellar sobre**.
 
-**1. Crea tu par de llaves de atacante.**
-- Envía cualquier petición a Repeater (por ejemplo, `GET /api/v1/app/config`) y ejecuta la acción **A**.
+**1. Crea tu par de llaves de atacante (RSA de 2048 bits).**
+- El front solo acepta llaves **RSA de 2048 bits**. Si sustituyes una de 1024 o 4096 bits, el login falla con *"Llave de cifrado inválida: se requiere RSA de 2048 bits"*.
+- El servidor también exige que `phi` y `kappa` sean bloques de 256 bytes. Si no lo son, responde `ENV-401`.
+- Envía cualquier petición a Repeater (por ejemplo, `GET /api/v1/app/config`) y ejecuta la acción **A**, que genera un par RSA de 2048 bits (`kpg.initialize(2048)`).
 - La acción imprime dos valores:
   - tu **llave pública**, ya escapada como valor JSON (con `\n`);
   - tu **llave privada** en base64.
@@ -137,7 +140,7 @@ Navega por el proxy 8081, haz una transferencia de S/ 100 y el addon la conviert
   - *Replace:* `"publicKey":` seguido del valor que imprimió la acción **A**, comillas incluidas.
 - **A mano:** activa *Intercept responses* (*Proxy → Proxy settings → Response interception rules*, con la URL `app/config`). Recarga la página de login, edita `publicKey` en la respuesta interceptada y pulsa *Forward*.
 
-Comprueba en *HTTP history* que la respuesta de `/api/v1/app/config` ya trae **tu** llave. Recarga la página de login para que el front la vuelva a pedir.
+Comprueba en *HTTP history* que la respuesta de `/api/v1/app/config` ya trae **tu** llave. Una llave pública RSA-2048 en PEM empieza con `MIIBIjAN` y su base64 mide 392 caracteres. Recarga la página de login para que el front la vuelva a pedir.
 
 **3. Captura el login.**
 - Activa *Intercept* (peticiones).
@@ -175,6 +178,7 @@ Comprueba en *HTTP history* que la respuesta de `/api/v1/app/config` ya trae **t
 </details>
 
 **Remediación y buenas prácticas:**
+- Exigir RSA de 2048 bits (o más) y validar el tamaño es necesario, pero **no basta**: el atacante también puede generar una llave de 2048 bits. Lo que protege es que la llave sea la esperada (*pinning* o firma), no su tamaño.
 - **Nunca** tomes la llave pública de una respuesta modificable. Embébela en la app y fíjala por huella (*public key pinning*). Si necesitas rotarla, que la nueva venga **firmada** con una llave raíz que la app ya conoce, y verifica la firma antes de usarla.
 - En la web, el cifrado en la capa de aplicación **no protege del usuario ni de su proxy**: el dueño del navegador controla el JS. La protección real del canal es **TLS** bien configurado (HSTS, sin TLS antiguo). En apps móviles, agrega *certificate pinning*.
 - Genera una llave AES e IV **aleatorios por mensaje** (`crypto.getRandomValues`), nunca por sesión. Un IV repetido con la misma llave hace que la misma carga produzca el mismo `tau` y permite *replay* y comparación de mensajes.

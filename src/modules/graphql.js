@@ -143,7 +143,12 @@ async function runOne(body, req, state = {}) {
 // kappa = base64( RSA-OAEP-SHA256(llavePublica, iv) )      -> iv: 16 caracteres
 // La respuesta vuelve como {tau} cifrada con la MISMA llave e IV.
 const OAEP = { padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' };
-const rsaOpen = (b64) => crypto.privateDecrypt({ key: keys.enc.privatePem, ...OAEP }, Buffer.from(String(b64), 'base64'));
+const rsaOpen = (b64) => {
+  const ct = Buffer.from(String(b64), 'base64');
+  // RSA de 2048 bits: cada bloque cifrado mide exactamente 256 bytes (344 caracteres en base64)
+  if (ct.length !== 256) throw new Error('bloque RSA de ' + ct.length * 8 + ' bits');
+  return crypto.privateDecrypt({ key: keys.enc.privatePem, ...OAEP }, ct);
+};
 function openEnvelope(b) {
   const k = rsaOpen(b.phi);
   const iv = rsaOpen(b.kappa);
@@ -177,7 +182,10 @@ module.exports = function (app) {
     let b = req.body;
     if (b && !Array.isArray(b) && (b.tau || b.phi || b.kappa)) {
       let env;
-      try { env = openEnvelope(b); } catch (e) { return res.status(400).json({ errors: [{ message: 'ENV-400: no se pudo abrir el sobre' }] }); }
+      try { env = openEnvelope(b); } catch (e) {
+        const m = /bloque RSA de (\d+) bits/.exec(e.message);
+        return res.status(400).json({ errors: [{ message: m ? `ENV-401: phi/kappa deben ser bloques RSA-2048 (llegó uno de ${m[1]} bits)` : 'ENV-400: no se pudo abrir el sobre' }] });
+      }
       const out = await runOne(env.json, req, { secure: true });
       return res.json(sealResponse(out, env.k, env.iv));
     }

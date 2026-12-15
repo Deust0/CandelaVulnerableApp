@@ -114,6 +114,8 @@ export class AppChannel {
     } catch { /* sin config: se usa la llave compilada */ }
     const der = pem ? pemToDer(pem) : unb64(APP_PUBKEY).buffer;
     this.pub = await crypto.subtle.importKey('spki', der, RSA, false, ['encrypt']);
+    // Política del banco: solo llaves RSA de 2048 bits (exponente 65537)
+    if (this.pub.algorithm.modulusLength !== 2048) throw new Error('Llave de cifrado inválida: se requiere RSA de 2048 bits');
     // Llave AES e IV de la sesión: se generan una vez y se reutilizan mientras la pestaña esté abierta
     let s = null;
     try { s = JSON.parse(sessionStorage.getItem('cdl_s')); } catch { s = null; }
