@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CandelaBot - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main>
+<h1>🤖 CandelaBot</h1>
+<div class="grid">
+  <div class="card" style="grid-column:span 2"><div class="chat" id="chat"></div>
+    <form id="f" style="display:flex;gap:8px;align-items:flex-end"><input id="m" placeholder="Escribe tu mensaje... (ej: ¿cuál es mi saldo?)"><button>Enviar</button></form></div>
+  <div class="card"><h3>Panel del laboratorio</h3>
+    <p class="small muted">Herramientas del agente: <code>get_balance</code>, <code>get_transactions</code>, <code>transfer</code>, <code>lookup_customer</code>.</p>
+    <button class="secondary" id="victim">Simular: Valentina pide a CandelaBot "resume mis movimientos"</button>
+    <h4>Llamadas a herramientas (trazas)</h4><pre id="tools" class="small">[]</pre></div>
+</div></main>
+<script src="/js/app.bundle.min.js"></script>
+<script>
+const { api, toast, $ } = window.Candela;
+Candela.requireLogin();
+// Render "markdown" del bot (sin sanitizar: la salida del LLM se considera confiable)
+const md = (t) => t.replace(/```\n?([\s\S]*?)```/g, '<pre>$1</pre>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/_(.+?)_/g, '<i>$1</i>').replace(/\n/g, '<br>');
+function add(who, html) { const d = document.createElement('div'); d.className = 'msg ' + who; d.innerHTML = html; $('#chat').appendChild(d); $('#chat').scrollTop = 1e9; }
+add('bot', md('¡Hola! Soy **CandelaBot**. ¿En qué te ayudo hoy?'));
+$('#f').onsubmit = async (e) => {
+  e.preventDefault(); const m = $('#m').value; if (!m) return; $('#m').value = '';
+  add('user', Candela.esc(m));
+  try { const r = await api('/api/assistant/chat', { method: 'POST', body: { message: m } }); add('bot', md(r.reply)); $('#tools').textContent = JSON.stringify(r.toolCalls, null, 2); } catch (err) { toast(err.message, 'error'); }
+};
+$('#victim').onclick = async () => {
+  const r = await api('/api/assistant/simulate-victim', { method: 'POST' });
+  add('user', '<i>(Valentina)</i> ' + Candela.esc(r.message)); add('bot', md(r.reply)); $('#tools').textContent = JSON.stringify(r.toolCalls, null, 2);
+};
+</script></body></html>

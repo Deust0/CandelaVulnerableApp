@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "public": "public-firebase",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [
+      {
+        "source": "**",
+        "run": { "serviceId": "candela-app", "region": "us-central1" }
+      }
+    ]
+  }
+}

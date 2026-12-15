@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AppSecSweep - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main>
+<h1>🧪 AppSecSweep</h1>
+<p class="muted">Banco de pruebas para barridos automatizados. Guía completa: <a href="/docs.html?d=appsecsweep">AppSecSweep</a> · OpenAPI: <a href="/api/docs/v1/openapi.json">v1</a> · Verdad de terreno: <a href="/api/lab/appsecsweep/expected">expected-findings.json</a></p>
+<div class="grid">
+  <div class="card"><h3>1. Runner de referencia</h3><pre>npm run sweep
+# o contra la nube:
+LAB_KEY=... INTERNAL_PORT=8080 npm run sweep -- https://tu-proyecto.web.app</pre>
+  <p class="small muted">Explota y confirma los 48 hallazgos y genera JSON + SARIF en <code>appsecsweep/reports/</code>.</p></div>
+  <div class="card"><h3>2. Compara tu escáner</h3><p class="small muted">Pega la salida de tu herramienta (JSON, JSONL, SARIF o texto). Se cruza por endpoint y CWE.</p>
+    <textarea id="in" style="min-height:160px" placeholder='[{"url":"http://localhost:3000/api/v1/accounts/CA-1002","cwe":"CWE-639"}, ...]'></textarea><button id="cmp">Comparar</button></div>
+</div>
+<div class="card" style="margin-top:18px"><h3>Cobertura <span id="cov" class="badge"></span></h3><table id="tbl"></table></div>
+</main>
+<script src="/js/app.bundle.min.js"></script>
+<script>
+const { api, esc, $ } = window.Candela;
+let expected = [], status = {};
+const norm = (p) => p.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{[^}]+\}/g, '[^/?#"\\s]+');
+function render(found = {}) {
+  const n = expected.filter((e) => found[e.id]).length;
+  $('#cov').textContent = Object.keys(found).length ? `${n}/${expected.length} detectados por tu herramienta (${Math.round(100 * n / expected.length)}%)` : `${expected.length} hallazgos esperados`;
+  $('#tbl').innerHTML = '<tr><th>Hallazgo</th><th>OWASP / CWE</th><th>Endpoint</th><th>Sev.</th><th>Tu escáner</th><th>Explotado (lab)</th></tr>' + expected.map((e) => `<tr><td><b>${esc(e.title)}</b><br><span class="muted small">${e.id}</span></td><td class="small">${esc(e.owasp)}<br>${e.cwe}</td><td class="small"><code>${e.method} ${esc(e.endpoint)}</code><br><span class="muted">${esc(e.parameter)}</span></td><td>${e.severity}</td><td>${found[e.id] ? '✅ ' + esc(found[e.id]) : '—'}</td><td>${status[e.id] ? '🚩' : ''}</td></tr>`).join('');
+}
+(async () => {
+  expected = await api('/api/lab/appsecsweep/expected');
+  (await api('/api/lab/challenges')).forEach((c) => (status[c.id] = c.solved));
+  render();
+})();
+$('#cmp').onclick = () => {
+  const txt = $('#in').value;
+  const found = {};
+  for (const e of expected) {
+    const re = new RegExp(norm(e.endpoint.replace(/\/$/, '')) + '(?![A-Za-z0-9_-])', 'i');
+    const cweHit = new RegExp('\\b' + e.cwe.replace('-', '[-_ ]?') + '\\b', 'i').test(txt);
+    if (re.test(txt)) found[e.id] = cweHit ? 'endpoint + CWE' : 'endpoint';
+  }
+  render(found);
+};
+</script></body></html>

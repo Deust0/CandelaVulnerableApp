@@ -1,0 +1,11 @@
+services:
+  candela:
+    build: .
+    image: candela-vulnerable-app:latest
+    ports:
+      - "127.0.0.1:3000:8080"   # solo localhost: no exponer el laboratorio a la red
+    environment:
+      - PORT=8080
+      - FLAG_SEED=cambia-esto-para-tus-flags
+      # - LAB_KEY=una-clave-larga   # descomenta si lo vas a compartir en tu red
+    restart: unless-stopped

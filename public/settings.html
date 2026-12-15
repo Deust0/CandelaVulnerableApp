@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configuración - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main>
+<h1>Configuración</h1>
+<div class="grid">
+  <div class="card"><h3>👤 Perfil</h3><label>Nombre completo</label><input id="fn"><label>Teléfono</label><input id="ph"><label>Email</label><input id="em">
+    <button id="save">Guardar</button><pre id="profOut" class="small"></pre></div>
+  <div class="card"><h3>🔔 Plantilla de notificación</h3><p class="muted small">Personaliza el SMS de saldo. Variables: <code>{{ name }}</code>, <code>{{ balance }}</code>, <code>{{ bank.name }}</code></p>
+    <textarea id="tpl">Hola {{ name }}, tu saldo en {{ bank.name }} es S/ {{ balance }}.</textarea><button id="prev">Vista previa</button><pre id="tplOut"></pre></div>
+  <div class="card"><h3>🎨 Tema y preferencias</h3><label>Tema</label><select id="theme"><option>claro</option><option>oscuro</option><option>candela</option></select>
+    <button id="saveTheme" class="secondary">Guardar tema (cookie)</button> <button id="loadTheme" class="secondary">Leer tema</button>
+    <label>Preferencias avanzadas (JSON, se combinan con las actuales)</label><textarea id="prefs">{"notifications":{"sms":true,"email":false}}</textarea>
+    <button id="savePrefs" class="secondary">Guardar preferencias</button> <button id="staff" class="secondary">Panel staff</button><pre id="prefOut" class="small"></pre></div>
+  <div class="card"><h3>📤 Importación masiva (ISO 20022 pain.001 XML)</h3>
+    <textarea id="xml" style="min-height:220px"><?xml version="1.0" encoding="UTF-8"?>
+<Document>
+  <CstmrCdtTrfInitn>
+    <GrpHdr><MsgId>CANDELA-BULK-001</MsgId></GrpHdr>
+    <PmtInf>
+      <CdtTrfTxInf><Amt>150.00</Amt><Cdtr><Nm>Mateo Quispe</Nm></Cdtr><CdtrAcct>CA-1004</CdtrAcct><RmtInf>Proveedor</RmtInf></CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document></textarea><button id="imp">Previsualizar importación</button><pre id="xmlOut" class="small"></pre></div>
+  <div class="card"><h3>🌐 Importar estado de cuenta de otro banco (URL)</h3><input id="url" value="https://example.com/statement.csv"><button id="fetch" class="secondary">Importar</button><pre id="urlOut" class="small"></pre>
+    <h3>🏦 Beneficiarios de otros bancos</h3><label>Cuenta</label><input id="bacc" value="00211234567890"><label>Código de banco</label><input id="bcode" value="002"><button id="addb" class="secondary">Agregar</button><pre id="bOut" class="small"></pre></div>
+  <div class="card"><h3>🖼️ Avatar</h3><input type="file" id="avatar"><button id="up" class="secondary">Subir</button><pre id="upOut" class="small"></pre></div>
+</div></main>
+<script src="/js/app.bundle.min.js"></script>
+<script>
+const { api, toast, $ } = window.Candela;
+const show = (el, o) => $(el).textContent = typeof o === 'string' ? o : JSON.stringify(o, null, 2);
+const run = (fn) => async () => { try { await fn(); } catch (e) { toast(e.message, 'error'); if (e.data) console.log(e.data); } };
+if (Candela.requireLogin()) api('/api/v1/users/me').then((me) => { $('#fn').value = me.fullName; $('#ph').value = me.phone; $('#em').value = me.email; });
+$('#save').onclick = run(async () => show('#profOut', await api('/api/v1/users/me', { method: 'PATCH', body: { fullName: $('#fn').value, phone: $('#ph').value, email: $('#em').value } })));
+$('#prev').onclick = run(async () => show('#tplOut', (await api('/api/v1/notifications/template', { method: 'POST', body: { template: $('#tpl').value } })).preview));
+$('#saveTheme').onclick = run(async () => { await api('/api/v1/preferences/theme', { method: 'POST', body: { theme: $('#theme').value, lang: 'es' } }); toast('Tema guardado en cookie candela_prefs'); });
+$('#loadTheme').onclick = run(async () => show('#prefOut', await api('/api/v1/preferences/theme')));
+$('#savePrefs').onclick = run(async () => show('#prefOut', await api('/api/v1/users/me/preferences', { method: 'POST', body: JSON.parse($('#prefs').value) })));
+$('#staff').onclick = run(async () => show('#prefOut', await api('/api/v1/staff/dashboard')));
+$('#imp').onclick = run(async () => show('#xmlOut', await api('/api/v1/transfers/bulk-import', { method: 'POST', raw: true, body: $('#xml').value, headers: { 'Content-Type': 'application/xml' } })));
+$('#fetch').onclick = run(async () => show('#urlOut', await api('/api/v1/statements/import', { method: 'POST', body: { url: $('#url').value } })));
+$('#addb').onclick = run(async () => show('#bOut', await api('/api/v1/beneficiaries', { method: 'POST', body: { accountNumber: $('#bacc').value, bankCode: $('#bcode').value } })));
+$('#up').onclick = run(async () => {
+  const f = $('#avatar').files[0]; if (!f) return toast('Elige un archivo');
+  const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(f); });
+  show('#upOut', await api('/api/v1/users/me/avatar', { method: 'POST', body: { filename: f.name, contentBase64: b64 } }));
+});
+</script></body></html>

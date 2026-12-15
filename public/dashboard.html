@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mis cuentas - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main>
+<h1 id="hello">Mis cuentas</h1>
+<div class="grid">
+  <div class="card"><h3>Cuentas</h3><table id="accs"></table><pre id="accDetail" class="small" hidden></pre></div>
+  <div class="card"><h3>Últimos movimientos</h3><table id="txs"></table></div>
+</div>
+<div class="grid" style="margin-top:18px">
+  <div class="card"><h3>🔐 Transferir (canal cifrado x-key / x-iv)</h3>
+    <label>Desde</label><select id="from"></select><label>Hacia (cuenta destino)</label><input id="to" value="CA-1004">
+    <label>Monto (máx. S/ 5,000 por operación)</label><input id="amt" type="number" value="100"><label>Memo</label><input id="memo" value="Pago">
+    <button id="send">Transferir</button>
+    <p class="muted small">El cuerpo viaja cifrado: AES-256-CBC con llave aleatoria (x-iv), llave envuelta con RSA-OAEP-256 (x-key).</p></div>
+  <div class="card"><h3>⚡ Transferencia rápida (límite S/ 1,000)</h3>
+    <label>Hacia</label><input id="qto" value="CA-1004"><label>Monto</label><input id="qamt" value="50">
+    <button id="qsend">Enviar</button>
+    <p class="muted small">Pasa por un gateway validador y luego por el core.</p>
+    <h3 style="margin-top:20px">🎟️ Cupón</h3><input id="coupon" value="BIENVENIDA500"><button id="redeem" class="secondary">Canjear</button></div>
+  <div class="card"><h3>🧾 Perfil seguro / Estado de cuenta JWE</h3>
+    <button id="prof" class="secondary">Ver perfil cifrado</button> <button id="jwe" class="secondary">Estado de cuenta (JWE)</button>
+    <pre id="secOut" class="small"></pre></div>
+  <div class="card"><h3>✅ Tickets pre-aprobados (≤ S/ 500)</h3>
+    <label>Hacia</label><input id="tto" value="CA-1004"><label>Monto (1-500)</label><input id="tamt" value="100">
+    <button id="tnew" class="secondary">Generar ticket</button><label>Ticket</label><textarea id="ticket" style="min-height:70px"></textarea>
+    <button id="tconf">Confirmar ticket</button>
+    <h3 style="margin-top:20px">🔏 Aprobación con token JWE (≤ S/ 1,000)</h3>
+    <button id="apr" class="secondary">Solicitar token</button> <button id="aprUse">Usar token</button><textarea id="aprTok" style="min-height:70px"></textarea></div>
+</div>
+</main>
+<script src="/js/app.bundle.min.js"></script>
+<script>
+const { api, toast, money, esc, $ } = window.Candela;
+if (Candela.requireLogin()) load();
+const out = (el, o) => { $(el).textContent = JSON.stringify(o, null, 2); };
+const err = (e) => { toast(e.message, 'error'); if (e.data) console.log(e.data); };
+async function load() {
+  const me = await api('/api/v1/users/me');
+  window.me = me;
+  $('#hello').textContent = 'Hola, ' + me.fullName;
+  const accs = await api('/api/v1/accounts');
+  $('#accs').innerHTML = accs.map((a) => `<tr><td><a href="#" data-n="${a.number}">${a.number}</a><br><span class="muted small">${esc(a.type)} · ${esc(a.nickname)}</span></td><td class="amount">${money(a.balance)}</td></tr>`).join('');
+  $('#from').innerHTML = accs.map((a) => `<option>${a.number}</option>`).join('');
+  document.querySelectorAll('[data-n]').forEach((x) => x.onclick = async (e) => { e.preventDefault(); const d = await api('/api/v1/accounts/' + x.dataset.n); $('#accDetail').hidden = false; out('#accDetail', d); });
+  const t = await api('/api/v1/transactions?limit=10');
+  $('#txs').innerHTML = t.items.map((x) => `<tr><td class="small">${x.date}<br>${esc(x.description)}<br><span class="muted">${esc(x.memo)}</span></td><td class="amount ${x.amount < 0 ? 'neg' : 'pos'}">${money(x.amount)}</td></tr>`).join('');
+}
+$('#send').onclick = async () => { try { const r = await Candela.secureTransfer($('#from').value, $('#to').value, $('#amt').value, $('#memo').value); toast('Transferencia OK. Nuevo saldo ' + money(r.newBalance)); load(); } catch (e) { err(e); } };
+$('#qsend').onclick = async () => {
+  try { const body = `{"fromAccount":"${$('#from').value}","toAccount":"${$('#qto').value}","amount":"${$('#qamt').value}","memo":"rápida"}`;
+    const r = await api('/api/v1/transfers/quick', { method: 'POST', body, raw: true, headers: { 'Content-Type': 'application/json' } }); toast('OK ' + money(r.amount)); load(); } catch (e) { err(e); } };
+$('#redeem').onclick = async () => { try { const r = await api('/api/v1/promos/redeem', { method: 'POST', body: { code: $('#coupon').value } }); toast(r.message); load(); } catch (e) { err(e); } };
+$('#prof').onclick = async () => { try { const p = await Candela.secureProfile(); out('#secOut', { fullName: p.fullName, email: p.email, accounts: p.accounts }); } catch (e) { err(e); } };
+$('#jwe').onclick = async () => { try { const s = await Candela.jweStatement(window.me.id); out('#secOut', s); } catch (e) { err(e); } };
+$('#tnew').onclick = async () => { try { const r = await api('/api/secure/tickets', { method: 'POST', body: { toAccount: $('#tto').value, amount: Number($('#tamt').value) } }); $('#ticket').value = r.ticket; toast('Ticket generado por ' + money(r.approvedAmount)); } catch (e) { err(e); } };
+$('#tconf').onclick = async () => { try { const r = await api('/api/secure/tickets/confirm', { method: 'POST', body: { ticket: $('#ticket').value.trim() } }); toast('Ticket confirmado: ' + money(r.amount)); load(); } catch (e) { err(e); } };
+$('#apr').onclick = async () => { try { const r = await api('/api/v1/transfers/approval-token', { method: 'POST', body: { toAccount: $('#to').value, amount: Number($('#amt').value) } }); $('#aprTok').value = r.approvalToken; } catch (e) { err(e); } };
+$('#aprUse').onclick = async () => { try { const r = await api('/api/v1/transfers/approved', { method: 'POST', body: { approvalToken: $('#aprTok').value.trim() } }); toast('Transferido ' + money(r.amount)); load(); } catch (e) { err(e); } };
+</script></body></html>

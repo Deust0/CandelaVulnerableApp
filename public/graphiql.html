@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GraphQL - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main>
+<h1>◈ Candela GraphQL</h1>
+<div class="grid">
+  <div class="card"><label>Query</label><textarea id="q" style="min-height:300px">query MisCuentas {
+  me { fullName role }
+  myAccounts { number balance nickname }
+}</textarea><label>Variables (JSON)</label><textarea id="vars" style="min-height:60px">{}</textarea><button id="run">▶ Ejecutar</button>
+  <p class="small muted">Tip: el body también acepta un arreglo de operaciones (batching).</p></div>
+  <div class="card"><label>Respuesta</label><pre id="out" style="min-height:380px"></pre></div>
+</div></main>
+<script src="/js/app.bundle.min.js"></script>
+<script>
+const { api, $ } = window.Candela;
+$('#run').onclick = async () => {
+  try { $('#out').textContent = JSON.stringify(await api('/graphql', { method: 'POST', body: { query: $('#q').value, variables: JSON.parse($('#vars').value || '{}') } }), null, 2); }
+  catch (e) { $('#out').textContent = JSON.stringify(e.data || e.message, null, 2); }
+};
+</script></body></html>

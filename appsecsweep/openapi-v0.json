@@ -1,0 +1,100 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Candela Mobile API (LEGACY v0 - app iOS 5.x)",
+    "version": "0.9.7",
+    "description": "DEPRECATED. Mantener hasta migración de la app iOS 5.x. NO exponer públicamente."
+  },
+  "paths": {
+    "/api/v0/login": {
+      "post": {
+        "summary": "Login legacy (JWT HS256)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v0/accounts/{id}": {
+      "get": {
+        "summary": "Cuenta por número (sin auth: la app 5.x no envía token)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v0/admin/export": {
+      "get": {
+        "summary": "Export de clientes (requiere JWT legacy con role=admin)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset": {
+      "post": {
+        "summary": "Reset de contraseña (compartido con v1)",
+        "description": "El enlace de recuperación usa token = sha1(username + \":\" + floor(epoch_ms / 60000)). Válido durante el minuto actual y el anterior. TODO: migrar a token aleatorio (JIRA SEC-1142).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candela App - Banca digital</title><link rel="stylesheet" href="/css/app.css"></head>
+<body>
+<main>
+  <section class="hero">
+    <h1>🕯️ <span>Candela</span> App</h1>
+    <p class="muted">Banca digital "segura" con cifrado híbrido, JWE, OAuth 2.0, MFA, KYC con prueba de vida y asistente con IA.<br>
+    <b>Laboratorio de pentesting AppSec</b>: cada funcionalidad tiene una vulnerabilidad realista con su guía de explotación paso a paso.</p>
+    <p class="warn small">⚠️ Aplicación deliberadamente vulnerable (incluye ejecución remota de código). Úsala solo en local o en un entorno privado. Ver <a href="/docs.html?d=despliegue">Despliegue</a>.</p>
+  </section>
+  <div class="grid">
+    <div class="card">
+      <h2>Ingresar</h2>
+      <form id="f"><label>Usuario</label><input id="u" value="pentester" autocomplete="username">
+      <label>Contraseña</label><input id="p" type="password" placeholder="Pentester123!" autocomplete="current-password">
+      <button>Ingresar</button> <a class="btn" style="background:#3d4a86;color:#fff" href="/sas/login">Ingresar con Candela ID</a></form>
+      <p class="muted small">Usuario de laboratorio: <code>pentester</code> / <code>Pentester123!</code>. Víctimas: <code>valentina</code>, <code>mateo</code>, <code>admin</code>.</p>
+      <details class="small"><summary>¿Olvidaste tu contraseña?</summary>
+        <label>Usuario</label><input id="ru"><button class="secondary" id="otpReq" type="button">Enviarme OTP por SMS</button>
+        <label>OTP (4 dígitos)</label><input id="otp"><label>Nueva contraseña</label><input id="np" type="password">
+        <button class="secondary" id="otpVer" type="button">Validar OTP</button></details>
+      <details class="small"><summary>Crear cuenta</summary>
+        <label>Usuario</label><input id="nu"><label>Contraseña (mín. 8)</label><input id="npw" type="password"><label>Nombre completo</label><input id="nfn">
+        <label>Código de referido (opcional)</label><input id="nref"><button class="secondary" id="reg" type="button">Registrarme</button></details>
+    </div>
+    <div class="card">
+      <h2>Mapa de módulos</h2>
+      <table class="small" id="map"></table>
+    </div>
+  </div>
+</main>
+<script src="/js/app.bundle.min.js"></script>
+<script>
+const { api, login, toast, $ } = window.Candela;
+const next = new URLSearchParams(location.search).get('next') || '/dashboard.html';
+$('#f').onsubmit = async (e) => { e.preventDefault(); try { await login($('#u').value, $('#p').value); location.href = next; } catch (err) { toast(err.message, 'error'); } };
+$('#otpReq').onclick = async () => { const r = await api('/api/v1/auth/otp/request', { method: 'POST', body: { username: $('#ru').value } }); toast(r.message + (r.phone ? ' (' + r.phone + ')' : '')); };
+$('#otpVer').onclick = async () => { try { const r = await api('/api/v1/auth/otp/verify', { method: 'POST', body: { username: $('#ru').value, otp: $('#otp').value, newPassword: $('#np').value } }); toast(r.message); } catch (e) { toast(e.message, 'error'); } };
+$('#reg').onclick = async () => { try { const r = await api('/api/v1/auth/register', { method: 'POST', body: { username: $('#nu').value, password: $('#npw').value, fullName: $('#nfn').value, referralCode: $('#nref').value || undefined } }); Candela.auth.set(r.token); toast(r.message); setTimeout(() => location.href = '/dashboard.html', 800); } catch (e) { toast(e.message, 'error'); } };
+const MAP = [
+  ['hybrid', 'Cifrado híbrido (x-key/x-iv, JWE)', 'Mis cuentas → Transferir / Perfil seguro / Ticket / Estado JWE'],
+  ['api', 'OWASP API Top 10', 'Mis cuentas, Configuración, /api/v0, /api/docs'],
+  ['jwt', 'JWT / JWE avanzados', 'Token de sesión, /.well-known/jwks.json, Configuración → Avatar'],
+  ['ssti', 'SSTI', 'Configuración → Plantilla de notificación'],
+  ['xxe', 'XXE', 'Configuración → Importación masiva XML'],
+  ['oauth', 'OAuth 2.0 (MFA bypass, Code Injection)', 'Ingresar con Candela ID'],
+  ['js', 'Secretos en JS compilado', 'app.bundle.min.js(.map)'],
+  ['ratelimit', 'Rate limit y race conditions', 'Olvidé contraseña, Cupones'],
+  ['graphql', 'GraphQL', 'GraphQL'],
+  ['reverse', 'Ingeniería inversa de payloads', 'Programadas (vendor.sec.min.js)'],
+  ['json', 'Interoperabilidad JSON', 'Mis cuentas → Transferencia rápida'],
+  ['massassign', 'Mass Assignment / Prototype Pollution', 'Registro, Configuración'],
+  ['deser', 'Deserialización insegura', 'Configuración → Tema'],
+  ['llm', 'LLM / Prompt Injection', 'CandelaBot'],
+  ['liveness', 'Bypass de liveness', 'Verificación (KYC)'],
+];
+$('#map').innerHTML = '<tr><th>Módulo</th><th>Dónde practicar</th><th>Guía</th></tr>' + MAP.map(([id, t, w]) => `<tr><td>${t}</td><td class="muted">${w}</td><td><a href="/guide.html?m=${id}">abrir</a></td></tr>`).join('');
+</script>
+</body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retos - Candela App</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main>
+<div class="module-head"><h1>🏁 Scoreboard</h1><div><b id="prog"></b></div></div>
+<div class="card"><label>¿Encontraste una flag manualmente? Envíala:</label><div style="display:flex;gap:8px"><input id="flag" placeholder="CANDELA{...}"><button id="sub">Enviar</button></div>
+  <p class="small muted">La mayoría de retos se marcan solos cuando el servidor detecta la explotación. Para reiniciar datos (saldos, usuarios): <a href="#" id="reset">reset de datos</a> · <a href="#" id="resetAll">reset total (incluye progreso)</a>.</p></div>
+<div id="mods"></div></main>
+<script src="/js/app.bundle.min.js"></script>
+<script>
+const { api, toast, esc, $ } = window.Candela;
+const NAMES = { hybrid: 'Cifrado híbrido y JWE', api: 'OWASP API Security Top 10', jwt: 'JWT / JWE', ssti: 'SSTI', xxe: 'XXE', oauth: 'OAuth 2.0', js: 'Secretos en JavaScript', ratelimit: 'Rate limit y race conditions', graphql: 'GraphQL', reverse: 'Ingeniería inversa de payloads', json: 'Interoperabilidad JSON', massassign: 'Mass Assignment', deser: 'Deserialización insegura', llm: 'LLM / IA (OWASP LLM Top 10)', liveness: 'Bypass de liveness' };
+async function load() {
+  const cs = await api('/api/lab/challenges');
+  $('#prog').textContent = `${cs.filter((c) => c.solved).length} / ${cs.length} resueltos`;
+  const mods = [...new Set(cs.map((c) => c.module))];
+  $('#mods').innerHTML = mods.map((m) => {
+    const list = cs.filter((c) => c.module === m);
+    return `<div class="card" style="margin-top:18px"><div class="module-head"><h2>${NAMES[m] || m} <span class="badge">${list.filter((c) => c.solved).length}/${list.length}</span></h2><a class="btn" href="/guide.html?m=${m}">📘 Guía paso a paso</a></div>
+    <table>${list.map((c) => `<tr><td style="width:60%"><b>${esc(c.title)}</b> ${c.solved ? '<span class="badge solved">✔ resuelto</span>' : ''}<br><span class="muted small">${esc(c.goal)}</span>
+      <details class="small"><summary>Pistas (${c.hints.length})</summary><ol>${c.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ol><a href="/guide.html?m=${m}#${c.id}">Ver ruta de explotación completa →</a></details></td>
+      <td class="diff">${'★'.repeat(c.difficulty)}${'☆'.repeat(5 - c.difficulty)}</td><td class="small muted">${c.id}</td></tr>`).join('')}</table></div>`;
+  }).join('');
+}
+load();
+$('#sub').onclick = async () => { try { const r = await api('/api/lab/submit', { method: 'POST', body: { flag: $('#flag').value } }); toast('🚩 Correcto: ' + r.title, 'flag'); load(); } catch (e) { toast(e.message, 'error'); } };
+$('#reset').onclick = async (e) => { e.preventDefault(); await api('/api/lab/reset', { method: 'POST', body: {} }); toast('Datos reiniciados'); };
+$('#resetAll').onclick = async (e) => { e.preventDefault(); if (confirm('¿Borrar también el progreso?')) { await api('/api/lab/reset', { method: 'POST', body: { scores: true } }); load(); } };
+</script></body></html>

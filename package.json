@@ -1,0 +1,32 @@
+{
+  "name": "candela-vulnerable-app",
+  "version": "1.0.0",
+  "description": "Candela App: laboratorio bancario deliberadamente vulnerable para practicar AppSec / pentesting",
+  "main": "src/server.js",
+  "scripts": {
+    "build": "esbuild client-src/app.js --bundle --minify --sourcemap --format=iife --target=es2020 --outfile=public/js/app.bundle.min.js",
+    "start": "node src/server.js",
+    "dev": "npm run build && node src/server.js",
+    "postinstall": "npm run build",
+    "sweep": "node tools/appsecsweep/sweep.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^4.22.3",
+    "fast-xml-parser": "^5.12.1",
+    "graphql": "^16.15.0",
+    "marked": "^18.4.1",
+    "node-serialize": "^0.0.4",
+    "nunjucks": "^3.2.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+data/keys.json
+public/uploads/*
+!public/uploads/.gitkeep
+appsecsweep/reports/
+fakefs/
+public/img/docs/
+*.pem
+*.pub.b64
+.firebase/
+.firebaserc
