@@ -138,9 +138,9 @@ Navega por el proxy 8081, haz una transferencia de S/ 100 y el addon la conviert
   - *Type:* `Response body`
   - *Match:* `"publicKey":"[^"]+"` (marca *Regex*)
   - *Replace:* `"publicKey":` seguido del valor que imprimió la acción **A**, comillas incluidas.
-- **A mano:** activa *Intercept responses* (*Proxy → Proxy settings → Response interception rules*, con la URL `app/config`). Recarga la página de login, edita `publicKey` en la respuesta interceptada y pulsa *Forward*.
+- **A mano:** activa *Intercept responses* (*Proxy → Proxy settings → Response interception rules*, con la URL `app/config`). Recarga la página de login y pulsa **Ingresar**: el front pide la configuración **en ese momento** (una vez por carga de página), justo antes de cifrar. Edita `publicKey` en la respuesta interceptada y pulsa *Forward*. Burp recalcula `Content-Length` y la llave puede ir en una sola línea, sin saltos cada 64 caracteres.
 
-Comprueba en *HTTP history* que la respuesta de `/api/v1/app/config` ya trae **tu** llave. Una llave pública RSA-2048 en PEM empieza con `MIIBIjAN` y su base64 mide 392 caracteres. Recarga la página de login para que el front la vuelva a pedir.
+Comprueba en *HTTP history* que la respuesta de `/api/v1/app/config` ya trae **tu** llave. Una llave pública RSA-2048 en PEM empieza con `MIIBIjAN` y su base64 mide 392 caracteres. El front pide la configuración al pulsar **Ingresar** por primera vez después de cargar la página. Si ya la pidió con la llave original, recarga la página de login.
 
 **3. Captura el login.**
 - Activa *Intercept* (peticiones).
