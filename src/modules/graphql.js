@@ -149,11 +149,28 @@ const rsaOpen = (b64) => {
   if (ct.length !== 256) throw new Error('bloque RSA de ' + ct.length * 8 + ' bits');
   return crypto.privateDecrypt({ key: keys.enc.privatePem, ...OAEP }, ct);
 };
+// Errores detallados a propósito (laboratorio). En producción esto es un oráculo: ver la remediación en la guía.
+const envErr = (code, msg) => Object.assign(new Error(msg), { code });
 function openEnvelope(b) {
-  const k = rsaOpen(b.phi);
-  const iv = rsaOpen(b.kappa);
-  const d = crypto.createDecipheriv('aes-256-cbc', k, iv);
-  const json = JSON.parse(Buffer.concat([d.update(Buffer.from(String(b.tau), 'base64')), d.final()]).toString('utf8'));
+  for (const f of ['tau', 'phi', 'kappa']) if (typeof b[f] !== 'string' || !b[f]) throw envErr('ENV-400', `falta el campo ${f}`);
+  const open = (name) => {
+    try { return rsaOpen(b[name]); } catch (e) {
+      if (/bloque RSA de (\d+) bits/.test(e.message)) throw envErr('ENV-401', `${name} debe ser un bloque RSA-2048 (256 bytes); llegó uno de ${e.message.match(/\d+/)[0]} bits`);
+      throw envErr('ENV-402', `${name} no se pudo descifrar con la llave privada del servidor: ¿está cifrado con otra llave pública o con otro padding? (se espera RSA-OAEP SHA-256)`);
+    }
+  };
+  const k = open('phi');
+  const iv = open('kappa');
+  if (k.length !== 32 || iv.length !== 16) throw envErr('ENV-403', `la llave descifrada mide ${k.length} bytes y el IV ${iv.length} bytes; se esperan 32 y 16`);
+  let pt;
+  try {
+    const d = crypto.createDecipheriv('aes-256-cbc', k, iv);
+    pt = Buffer.concat([d.update(Buffer.from(b.tau, 'base64')), d.final()]).toString('utf8');
+  } catch (e) {
+    throw envErr('ENV-404', 'tau no se pudo descifrar con esa llave e IV (padding inválido): ¿lo cifraste con otra llave/IV, otro modo, o el Base64 viene de una salida Hex?');
+  }
+  let json;
+  try { json = JSON.parse(pt); } catch (e) { throw envErr('ENV-405', 'tau se descifró pero no es JSON válido: revisa comillas y escapes del JSON'); }
   return { json, k, iv };
 }
 function sealResponse(obj, k, iv) {
@@ -183,8 +200,7 @@ module.exports = function (app) {
     if (b && !Array.isArray(b) && (b.tau || b.phi || b.kappa)) {
       let env;
       try { env = openEnvelope(b); } catch (e) {
-        const m = /bloque RSA de (\d+) bits/.exec(e.message);
-        return res.status(400).json({ errors: [{ message: m ? `ENV-401: phi/kappa deben ser bloques RSA-2048 (llegó uno de ${m[1]} bits)` : 'ENV-400: no se pudo abrir el sobre' }] });
+        return res.status(400).json({ errors: [{ message: `${e.code || 'ENV-400'}: ${e.code ? e.message : 'no se pudo abrir el sobre'}` }] });
       }
       const out = await runOne(env.json, req, { secure: true });
       return res.json(sealResponse(out, env.k, env.iv));

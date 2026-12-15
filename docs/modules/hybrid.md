@@ -181,11 +181,23 @@ Comprueba en *HTTP history* que la respuesta de `/api/v1/app/config` ya trae **t
 - Envía la flag en el Scoreboard.
 - En Intercept puedes descartar la petición original (*Drop*) o pegarle el mismo body y hacer *Forward*. Si la dejas pasar sin re-sellar, el servidor responde `ENV-400: no se pudo abrir el sobre`, porque `phi` y `kappa` están cifrados con tu llave y no con la suya.
 
+**Errores del sobre y qué significan:**
+
+| Error | Causa | Solución |
+|---|---|---|
+| `ENV-400: falta el campo …` | El body no trae `tau`, `phi` o `kappa` | Revisa el JSON del body |
+| `ENV-401` | `phi` o `kappa` no mide 256 bytes | Copiaste mal el bloque o usaste una llave que no es de 2048 bits |
+| `ENV-402` | `phi` o `kappa` está cifrado con **tu** llave pública, no con la del servidor, o con otro padding | Vuelve a cifrarlos con la llave **legítima**, usando RSA-OAEP SHA-256 |
+| `ENV-403` | La llave no mide 32 bytes o el IV no mide 16 | Intercambiaste `phi` y `kappa`, o cifraste otro texto |
+| `ENV-404` | `tau` no se descifra con esa llave e IV | Usa la misma llave e IV, modo CBC y *Output* `Raw` antes de To Base64 |
+| `ENV-405` | `tau` se descifra, pero no es JSON válido | Revisa comillas y escapes |
+
 </details>
 
 **Remediación y buenas prácticas:**
 - Exigir RSA de 2048 bits (o más) y validar el tamaño es necesario, pero **no basta**: el atacante también puede generar una llave de 2048 bits. Lo que protege es que la llave sea la esperada (*pinning* o firma), no su tamaño.
-- **Nunca** tomes la llave pública de una respuesta modificable. Embébela en la app y fíjala por huella (*public key pinning*). Si necesitas rotarla, que la nueva venga **firmada** con una llave raíz que la app ya conoce, y verifica la firma antes de usarla.
+- **Nunca** tomes la llave pública de una respuesta modificable.
+- Responde con **un único error genérico** cuando falle el descifrado. Los códigos detallados de este laboratorio (`ENV-402`…`ENV-405`) son un **oráculo**: distinguir "padding inválido" de "JSON inválido" permite ataques de *padding oracle* contra AES-CBC. Embébela en la app y fíjala por huella (*public key pinning*). Si necesitas rotarla, que la nueva venga **firmada** con una llave raíz que la app ya conoce, y verifica la firma antes de usarla.
 - En la web, el cifrado en la capa de aplicación **no protege del usuario ni de su proxy**: el dueño del navegador controla el JS. La protección real del canal es **TLS** bien configurado (HSTS, sin TLS antiguo). En apps móviles, agrega *certificate pinning*.
 - Genera una llave AES e IV **aleatorios por mensaje** (`crypto.getRandomValues`), nunca por sesión. Un IV repetido con la misma llave hace que la misma carga produzca el mismo `tau` y permite *replay* y comparación de mensajes.
 - Usa cifrado **autenticado** (AES-GCM o ChaCha20-Poly1305) en lugar de AES-CBC sin MAC, y una llave de respuesta **distinta** derivada por el servidor (no la misma del request).
